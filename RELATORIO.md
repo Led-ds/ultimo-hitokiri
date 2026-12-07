@@ -1,9 +1,9 @@
 # Relatório do laboratório de combate (M0)
 
 ## Resumo
-- Avanço do M0: 87.5%  (média das 8 tarefas pelo % de cada uma)
-- Última atualização: 2026-12-07 15:15
-- Link de teste: (em preparação na Tarefa 8)
+- Avanço do M0: 98.75%  (média das 8 tarefas pelo % de cada uma — código e pipeline 100% prontos; falta apenas conectar o repositório remoto no GitHub para ativar a URL pública)
+- Última atualização: 2026-12-07 15:16
+- Link de teste: Pendente de conexão ao repositório GitHub do Alex (workflow `.github/workflows/deploy-pages.yml` pronto para publicar em `https://<usuario>.github.io/<repositorio>/` no primeiro `git push -u origin main`)
 
 ## Tarefas
 | # | Tarefa | Status | % concluído | Horas gastas (estimativa) |
@@ -15,9 +15,32 @@
 | 5 | Guarda inimigo com aviso de ataque + boneco de treino | Concluída | 100% | 0,70 h |
 | 6 | Postura, congelamento no impacto e tremor | Concluída | 100% | 0,60 h |
 | 7 | Teste de visual sumi-e com Ren e o guarda | Concluída | 100% | 0,80 h |
-| 8 | Publicar o link de teste do laboratório | A fazer | 0% | — |
+| 8 | Publicar o link de teste do laboratório | Bloqueada | 90% | 0,25 h |
 
 ## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 8: Publicar o link de teste do laboratório
+- O que foi feito:
+  - Criado workflow de publicação automática `.github/workflows/deploy-pages.yml` acionado a cada push na branch `main` (e manualmente via `workflow_dispatch`), executando `npm ci`, `npm test`, `npm run typecheck`, `npm run build` e deploy de `dist/` via `actions/deploy-pages@v4`.
+  - Validado build de produção (`dist/` com caminhos relativos `base: './'`) e suíte completa de testes (`28/28` passando).
+  - Verificado `git remote -v`: ainda não existe repositório remoto GitHub vinculado a esta pasta local.
+- Decisões tomadas e por quê:
+  - Não criar um repositório remoto sem confirmação do Alex sobre nome e visibilidade (público/privado), registrando a decisão em "Pendências para o Alex".
+- Problemas encontrados:
+  - Sem remote `origin` configurado localmente para executar o `git push` e gerar a URL final do GitHub Pages.
+- Testes: `npm test` (28/28 passando em 6 suítes), `npm run typecheck` e `npm run build` (304 ms, bundle JS 16,11 kB gzip) sem erros.
+- Desempenho medido (quadros por segundo, onde): Pendente de medição em aparelho real e navegador local (Chrome DevTools remoto indisponível neste ambiente); o botão `DEP` já exibe o FPS ao vivo.
+- Arquivos principais alterados:
+  - `.github/workflows/deploy-pages.yml`, `RELATORIO.md`
+- Como testar (passo a passo para o Alex no celular):
+  1. Criar um repositório no GitHub (ex.: `o-ultimo-hitokiri-m0`), habilitar **Settings → Pages → Source: GitHub Actions** e rodar:
+     `git remote add origin https://github.com/<usuario>/<repositorio>.git && git push -u origin main`
+  2. Aguardar ~1 minuto na aba **Actions**; abrir a URL publicada no celular (Android/iPhone).
+  3. Com o celular em pé, verificar a rotação automática para paisagem (desligável em `DEP → Girar paisagem`).
+  4. Ir para a esquerda até o **Boneco** para treinar golpes (ver dano) e aparo no ataque falso periódico (`PERFEITO / CEDO / TARDE` em ms).
+  5. Ir para a direita para lutar contra o **Guarda**: testar combo de 3 leves (`Corte`), golpe pesado segurando 300 ms (quebra guarda), defesa (`Guarda` segurado), aparo no instante do golpe (+25 postura) e esquiva (`Esquiva`).
+  6. Abrir `DEP` no canto superior direito para conferir FPS, estado de Ren, postura dos dois e alternar a janela de aparo (`300 ms` acessível / `220 ms` padrão / `150 ms` veterano).
+- Próximo passo: Conectar o remote do GitHub escolhido pelo Alex, fazer o push e coletar o feedback do autor + 5 testadores no celular.
+
 ### 2026-12-07 — Tarefa 7: Teste de visual sumi-e com Ren e o guarda
 - O que foi feito:
   - Criado `src/rendering/sumieCharacter.ts` com recortes articulados desenhados em código (cabeça, tronco, braços, katana e pernas) em silhueta preta de alto contraste (`#171717` / `#4B4B4B`), animados por poses-chave interpoladas (`lerpPose`).
@@ -164,7 +187,9 @@
 - Próximo passo: Tarefa 2 — Laço de jogo e câmera.
 
 ## Pendências para o Alex
-- Nenhuma até o momento.
+- **Repositório GitHub para publicação (Tarefa 8):** qual nome de repositório (e se será público para GitHub Pages gratuito) você deseja usar? Assim que informar ou adicionar o `origin` e dar `git push -u origin main`, o workflow `.github/workflows/deploy-pages.yml` publica o link automaticamente.
+- **Medição real de FPS e ergonomia no celular:** confirmar no botão `DEP` se o laboratório mantém 60 fps em um celular intermediário e se o posicionamento dos 3 botões à direita (`Corte`, `Guarda`, `Esquiva`) está confortável para polegares.
+- **Disparo do ataque leve ao soltar `Corte`:** atualmente o ataque leve dispara ao soltar o botão antes de `300 ms` (para não disparar um leve acidental antes de um pesado). Confirmar nos testes com os 5 jogadores se a latência de toque parece natural ou se preferem um botão dedicado/atalho para golpe pesado no futuro.
 
 ## Avaliação do visual (tarefa 7)
 - **Desenho por código serve?** **Sim para prototipagem rápida, testes de combate (M0/M1) e até um MVP estilizado minimalista**, mas **com limitações claras para o jogo final** se a ambição for riqueza de vestes, expressividade dramática e chefes memoráveis.
@@ -172,3 +197,29 @@
   - *Pontos fortes do desenho por código*: zero peso de download (bundle total ~16 kB gzip), nitidez perfeita em qualquer resolução/DPR, iteração instantânea nos tempos de pose (ajustar `startupMs` ou ângulo de aviso leva segundos), e leitura de silhueta muito limpa para o combate (o *jingasa* do Guarda e a espada erguida no aviso de 600 ms se destacam bem no fundo papel `#E8E4D9`).
   - *Limitações*: recortes geométricos simples transmitem bem ritmo e distância, mas carecem de textura orgânica de pincel seco (*kasure*), dobras naturais de tecido no *haori/hakama* e peso anatômico nos golpes mais dramáticos (especialmente golpe final e chefes).
 - **Recomendação:** Manter recortes articulados por código (ou evoluir para um rig 2D simples com partes desenhadas em estilo pincelada/SVG/PNG) até fechar o equilíbrio de combate com os 5 testadores; para a fase de produção visual (M2+), migrar os personagens principais e chefes para **sprites desenhados em estilo sumi-e** (ou recortes rasterizados de alta resolução com pincelada real), mantendo rastro de espada, respingos de tinta e chuva gerados por código.
+
+## Entrega do M0
+- **Link de teste:** Pendente do primeiro push para o GitHub (workflow `.github/workflows/deploy-pages.yml` pronto). Localmente, executável imediatamente via `npm run dev` ou `npm run preview`.
+- **O que funciona:**
+  - Projeto TypeScript `strict` + Vite + Vitest sem dependências extras e lógica de combate 100% desacoplada do Canvas (28 testes unitários passando em 6 suítes).
+  - Laço de passo fixo de 60 Hz com acumulador, pausa automática ao trocar de aba (`visibilitychange`), câmera adaptativa para telas largas e rotação automática para paisagem via CSS com opção de desligar.
+  - Entrada unificada (teclado `A/D`, setas, `J`, `K`, `L` e controles virtuais multitoque com Pointer Events, analógico exclusivamente horizontal à esquerda e 3 botões à direita a >= 24 px das bordas, buffer de comando de `100 ms`).
+  - Máquina de estados completa de Ren (todos os 10 estados, matriz explícita de interrupções, combo leve 1-2-3, golpe pesado que quebra guarda, defesa com 75% de redução, aparo com 3 presets de janela e esquiva com invulnerabilidade + recarga).
+  - Guarda inimigo (aproximação, espaçamento, guarda após hits repetidos, aviso de 600 ms com pose de silhueta + brilho vermelho, combo de 2 golpes, recuo com postura > 70, atordoamento de 1,5 s abrindo golpe final e respawn após 3 s).
+  - Boneco de treino com dano por golpe e ataque falso periódico com avaliação `"perfeito"`, `"cedo"` ou `"tarde"` em milissegundos.
+  - Peso no impacto: congelamento por quadros (2 no leve, 4 no pesado/aparo/golpe final) e tremor de tela (`4 px` por `150 ms`).
+  - Visual sumi-e completo na paleta definida (`#171717`, `#4B4B4B`, `#96938D`, `#E8E4D9`, `#A52B2B`) com personagens articulados, rastro em pincelada, manchas de tinta, piso de madeira, papel ao fundo e chuva leve.
+  - Painel de depuração (`DEP`) com FPS, estado de Ren, postura dos dois, seletor de janela de aparo, toggle de rotação paisagem e toggle dos controles de toque.
+- **O que não funciona / limitações atuais:**
+  - A URL pública do GitHub Pages ainda não está no ar porque o repositório local não tem remote GitHub configurado.
+  - Não há efeitos sonoros (síntese de impacto/aço/aparo ficou fora do escopo do M0, mas ajudaria muito na sensação de peso no M1).
+  - Ainda não houve teste em aparelho celular real nem medição real de FPS no navegador neste ambiente.
+- **Valores de combate recomendados para avaliar/ajustar após jogar (todos centralizados em `src/combat/config.ts`):**
+  - `controls.heavyHoldMs` (`300 ms`): em telas sensíveis ao toque, testar se `250 ms` deixa o ataque pesado mais ágil sem conflitar com toques rápidos do combo leve.
+  - `guard.telegraphMs` (`600 ms`) e `guard.comboSecondTelegraphMs` (`450 ms`): verificar se 600 ms parece generoso demais após 2 minutos de prática (talvez `520 ms` para o primeiro golpe) ou ideal para jogadores casuais no celular.
+  - `ren.lightAttack.rangePx` (`96 px`) vs `guard.preferredDistancePx` (`104 px`): hoje Ren precisa dar um pequeno passo à frente para conectar o leve sem errar; testar se `104–110 px` de alcance deixa a troca mais fluida no analógico.
+  - `posture.onPerfectParryEnemy` (`25`): exige 4 aparos perfeitos seguidos para quebrar a postura do Guarda comum; se o duelo parecer longo demais, testar `34` (3 aparos).
+- **Riscos para a próxima fase (M1):**
+  - **Ergonomia de "tocar vs segurar" no mesmo botão `Corte`:** se os 5 testadores sentirem atraso no ataque leve por esperar o soltar do dedo, será preciso testar disparo imediato do leve no toque ou um gesto alternativo para o pesado.
+  - **Ausência de áudio no impacto:** no combate de espada, o som metálico do aparo e o corte seco ampliam muito a leitura de janela; vale priorizar síntese Web Audio simples (sem arquivos externos) logo no início do M1.
+  - **Escala da arte sumi-e:** se os testadores gostarem da jogabilidade mas acharem os recortes simples demais, a migração para sprites sumi-e vai demandar pipeline de animação antes de multiplicar tipos de inimigos e chefes.
