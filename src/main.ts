@@ -29,7 +29,7 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
     viewport.setTouchControlsVisible(input.touch.isVisible);
 
     const scenes = new SceneManager();
-    const labScene = new CombatLabScene(input);
+    const labScene = new CombatLabScene(input, camera);
     scenes.setScene(labScene);
 
     let activeParryWindowMs = COMBAT_CONFIG.parryPresets[COMBAT_CONFIG.defaultParryPreset];
@@ -64,11 +64,11 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
         debugPanel.update({
           fps,
           renState:
-            labScene.ren.fsm.state === 'ATTACK_LIGHT'
-              ? `ATTACK_LIGHT (${labScene.ren.fsm.lightComboStep})`
-              : labScene.ren.fsm.state,
-          renPosture: labScene.ren.fsm.posture.current,
-          guardPosture: labScene.guard.posture.current,
+            labScene.world.ren.fsm.state === 'ATTACK_LIGHT'
+              ? `ATTACK_LIGHT (${labScene.world.ren.fsm.lightComboStep})`
+              : labScene.world.ren.fsm.state,
+          renPosture: labScene.world.ren.fsm.posture.current,
+          guardPosture: labScene.world.guard.posture.current,
           parryWindowMs: activeParryWindowMs,
           paused,
         });

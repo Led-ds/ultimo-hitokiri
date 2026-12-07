@@ -1,8 +1,8 @@
 # Relatório do laboratório de combate (M0)
 
 ## Resumo
-- Avanço do M0: 62.5%  (média das 8 tarefas pelo % de cada uma)
-- Última atualização: 2026-12-07 15:09
+- Avanço do M0: 75%  (média das 8 tarefas pelo % de cada uma)
+- Última atualização: 2026-12-07 15:11
 - Link de teste: (ainda não publicado — previsto para a Tarefa 8)
 
 ## Tarefas
@@ -13,11 +13,29 @@
 | 3 | Controles de toque: analógico + 3 botões | Concluída | 100% | 0,50 h |
 | 4 | Máquina de estados de Ren | Concluída | 100% | 0,65 h |
 | 5 | Guarda inimigo com aviso de ataque + boneco de treino | Concluída | 100% | 0,70 h |
-| 6 | Postura, congelamento no impacto e tremor | A fazer | 0% | — |
+| 6 | Postura, congelamento no impacto e tremor | Concluída | 100% | 0,60 h |
 | 7 | Teste de visual sumi-e com Ren e o guarda | A fazer | 0% | — |
 | 8 | Publicar o link de teste do laboratório | A fazer | 0% | — |
 
 ## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 6: Postura, congelamento no impacto e tremor
+- O que foi feito:
+  - Criado `src/combat/combatWorld.ts` (`CombatWorld`), concentrando toda a resolução de combate (Ren, Guarda, Boneco, postura, golpe final e `hitstopFramesRemaining`) sem qualquer dependência de Canvas/DOM.
+  - Implementado congelamento exato por quadros no impacto (`2` quadros no golpe leve, `4` no golpe pesado, `4` no aparo perfeito e `4` no golpe final/quebra de guarda) e emissão de eventos de tremor de tela (`4 px` por `150 ms`).
+  - Atualizada `CombatLabScene` para disparar `camera.triggerShake`, acompanhar o ponto focal do duelo, mostrar avisos flutuantes (`APARO!`, `PESADO!`, `GUARDA QUEBRADA!`, `GOLPE FINAL!`) e desenhar HUD minimalista em paleta sumi-e (5 corações de Ren com suporte a dano fracionado da defesa, barra de postura de Ren e vida + postura do Guarda).
+  - Adicionados testes unitários em `tests/combatWorld.test.ts` validando os quadros exatos de congelamento, tremor e postura.
+- Decisões tomadas e por quê:
+  - Extrair `CombatWorld` para `src/combat/` manteve 100% das regras de impacto e congelamento testáveis no Vitest em ambiente Node, enquanto a cena apenas consome `CombatEvent` para efeitos visuais e câmera.
+- Problemas encontrados:
+  - Ajuste de tipagem explícita `CombatEvent[]` em `tests/combatWorld.test.ts` por conta do `strict` do TypeScript.
+- Testes: `npm test` (28/28 passando em 6 arquivos de teste), `npm run typecheck` e `npm run build` sem erros.
+- Desempenho medido (quadros por segundo, onde): Medição prevista na Tarefa 7 com o visual sumi-e completo rodando no navegador.
+- Arquivos principais alterados:
+  - `src/combat/combatWorld.ts`, `src/scenes/combatLabScene.ts`, `src/main.ts`, `tests/combatWorld.test.ts`
+- Como testar (passo a passo para o Alex no celular):
+  - Ainda sem link publicado. Localmente: acertar golpes leves e pesados no Guarda para sentir o congelamento de 2 vs 4 quadros e o tremor de 4 px; aparar golpes do Guarda para somar +25 na postura até encher a barra de 100 e finalizar com o golpe final durante o atordoamento de 1,5 s.
+- Próximo passo: Tarefa 7 — Visual sumi-e com recortes articulados desenhados por código para Ren e o Guarda (poses-chave interpoladas com pose de ataque legível só pela silhueta), rastro de espada em pincelada, manchas de tinta no impacto, cenário de papel + chão de madeira + chuva leve visual, e avaliação honesta no relatório.
+
 ### 2026-12-07 — Tarefa 5: Guarda inimigo com aviso de ataque + boneco de treino
 - O que foi feito:
   - Criado `src/entities/guard.ts` (`GuardEntity`) com IA completa em máquina de estados (`APPROACH`, `SPACING`, `GUARDING`, `TELEGRAPH`, `ATTACK_ACTIVE`, `RECOVERY`, `RETREAT`, `STAGGER`, `STUNNED`, `DEAD`), aviso de ataque de `600 ms`, chance de combo de 2 golpes, recuo automático quando a postura passa de `70`, atordoamento de `1,5 s` abrindo golpe final quando a postura chega a `100`, vida equivalente a 6 golpes leves e renascimento após `3 s`.
