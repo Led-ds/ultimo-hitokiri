@@ -182,10 +182,32 @@ export class VerticalSliceScene implements Scene {
   }
 
   onEnter(): void {
+    this.camera.setWorldWidth(BRIDGE_WORLD_WIDTH);
+    this.camera.setZoomTarget(1, 0);
     this.uiRoot.appendChild(this.overlayEl);
     window.addEventListener('keydown', this.onKeyAdvance);
     window.addEventListener('pointerdown', this.onPointerAdvance);
     this.restartFullSequence();
+
+    // Atalho opcional de depuração via query string (?stage=duel | speech | choice)
+    if (typeof window !== 'undefined' && window.location.search) {
+      const stageParam = new URLSearchParams(window.location.search).get('stage');
+      if (stageParam === 'duel') {
+        this.enterStage('REFLEX_DUEL');
+      } else if (stageParam === 'speech') {
+        this.ren.x = 1040;
+        this.ren.fsm.facing = 1;
+        this.sasaki.reset(1360, getBridgeSurfaceY(1360));
+        this.sasaki.receiveHit(999, 0, false);
+        this.enterStage('SASAKI_SPEECH');
+      } else if (stageParam === 'choice') {
+        this.ren.x = 1040;
+        this.ren.fsm.facing = 1;
+        this.sasaki.reset(1360, getBridgeSurfaceY(1360));
+        this.sasaki.receiveHit(999, 0, false);
+        this.enterStage('CHOICE');
+      }
+    }
   }
 
   onExit(): void {
@@ -194,6 +216,8 @@ export class VerticalSliceScene implements Scene {
     if (this.overlayEl.parentElement) {
       this.overlayEl.parentElement.removeChild(this.overlayEl);
     }
+    this.camera.setWorldWidth(COMBAT_CONFIG.world.width);
+    this.camera.setZoomTarget(1, 0);
   }
 
   setParryWindowMs(ms: number): void {
@@ -298,6 +322,8 @@ export class VerticalSliceScene implements Scene {
         this.audio.onAmbienceChange?.('quiet');
         break;
       case 'BRIDGE_GUARDS':
+        this.camera.setZoomTarget(1, 400);
+        this.camera.snapTo(this.ren.x + 70, getBridgeSurfaceY(this.ren.x) - 65);
         this.environment.setWindStrength(1.0);
         this.audio.onAmbienceChange?.('bridge');
         this.spawnBridgeGuard(1, 560);
@@ -306,28 +332,57 @@ export class VerticalSliceScene implements Scene {
         this.environment.setWindStrength(1.1);
         this.audio.onAmbienceChange?.('quiet');
         break;
-      case 'REFLEX_DUEL':
+      case 'REFLEX_DUEL': {
         this.ren.x = 1110;
         this.ren.fsm.facing = 1;
         this.sasaki.reset(1330, getBridgeSurfaceY(1330));
         this.sasaki.facing = -1;
         this.guards = [];
         this.duel.reset();
+        const midX = (this.ren.x + this.sasaki.x) * 0.5;
+        this.camera.frameTwoCharacters(
+          this.ren.x,
+          this.sasaki.x,
+          getBridgeSurfaceY(midX) - 65,
+          1,
+          0,
+        );
         this.environment.setWindStrength(1.65);
         this.audio.onAmbienceChange?.('duel');
         break;
+      }
       case 'BOSS_FIGHT':
+        // Transição suave de 400 ms de volta ao enquadramento normal ao iniciar a luta
+        this.camera.setZoomTarget(1, 400);
         this.environment.setWindStrength(1.25);
         this.audio.onAmbienceChange?.('boss_p1');
         break;
-      case 'SASAKI_SPEECH':
+      case 'SASAKI_SPEECH': {
         this.guards = [];
+        const midX = (this.ren.x + this.sasaki.x) * 0.5;
+        this.camera.frameTwoCharacters(
+          this.ren.x,
+          this.sasaki.x,
+          getBridgeSurfaceY(midX) - 55,
+          0.25,
+          300,
+        );
         this.environment.setWindStrength(1.0);
         this.audio.onAmbienceChange?.('quiet');
         break;
-      case 'CHOICE':
+      }
+      case 'CHOICE': {
+        const midX = (this.ren.x + this.sasaki.x) * 0.5;
+        this.camera.frameTwoCharacters(
+          this.ren.x,
+          this.sasaki.x,
+          getBridgeSurfaceY(midX) - 55,
+          0.25,
+          300,
+        );
         this.choiceBox.hidden = false;
         break;
+      }
       case 'OUTCOME_KILL':
         this.killSlashProgress = 0;
         this.audio.onFinisherSlash?.();
@@ -441,8 +496,16 @@ export class VerticalSliceScene implements Scene {
         if (this.duel.phase === 'FINISHED') {
           this.sasaki.startFightFromDuel(this.duel.outcome ?? 'false_start');
           this.enterStage('BOSS_FIGHT');
+        } else {
+          const midX = (this.ren.x + this.sasaki.x) * 0.5;
+          this.camera.frameTwoCharacters(
+            this.ren.x,
+            this.sasaki.x,
+            getBridgeSurfaceY(midX) - 65,
+            0.25,
+            200,
+          );
         }
-        this.camera.follow(1220, getBridgeSurfaceY(1220) - 65, 0.12);
         break;
       }
 
@@ -450,18 +513,34 @@ export class VerticalSliceScene implements Scene {
         this.updateBossFight(dtMs);
         break;
 
-      case 'SASAKI_SPEECH':
+      case 'SASAKI_SPEECH': {
         this.sasaki.update(dtMs, this.ren.x, 820, 1660);
-        this.camera.follow((this.ren.x + this.sasaki.x) * 0.5, getBridgeSurfaceY(1220) - 55, 0.08);
+        const midX = (this.ren.x + this.sasaki.x) * 0.5;
+        this.camera.frameTwoCharacters(
+          this.ren.x,
+          this.sasaki.x,
+          getBridgeSurfaceY(midX) - 55,
+          0.14,
+          300,
+        );
         if (this.stageElapsedMs >= 2800) {
           this.enterStage('CHOICE');
         }
         break;
+      }
 
-      case 'CHOICE':
+      case 'CHOICE': {
         this.sasaki.update(dtMs, this.ren.x, 820, 1660);
-        this.camera.follow((this.ren.x + this.sasaki.x) * 0.5, getBridgeSurfaceY(1220) - 55, 0.08);
+        const midX = (this.ren.x + this.sasaki.x) * 0.5;
+        this.camera.frameTwoCharacters(
+          this.ren.x,
+          this.sasaki.x,
+          getBridgeSurfaceY(midX) - 55,
+          0.14,
+          300,
+        );
         break;
+      }
 
       case 'OUTCOME_KILL':
         this.killSlashProgress = Math.min(1, this.stageElapsedMs / 340);
@@ -847,8 +926,9 @@ export class VerticalSliceScene implements Scene {
     // 1. Cenário da ponte (céu, paralaxe de telhados, rio, pilares, lanternas, deck)
     this.environment.renderBackground(ctx, camera);
 
-    // 2. Personagens no espaço do mundo
+    // 2. Personagens no espaço do mundo (respeitando zoom da câmera)
     ctx.save();
+    ctx.scale(camera.zoom, camera.zoom);
     ctx.translate(-camera.x + camera.offsetX, -camera.y + camera.offsetY);
 
     // Guardas ativos
@@ -1034,53 +1114,63 @@ export class VerticalSliceScene implements Scene {
   private renderReflexDuelHud(ctx: CanvasRenderingContext2D, camera: Camera2D): void {
     const { palette } = COMBAT_CONFIG;
     const cx = camera.viewWidth * 0.5;
-    const cy = camera.viewHeight * 0.34;
+    // Área segura abaixo da faixa preta superior de cinema (10% da altura)
+    const letterboxH = Math.round(camera.viewHeight * 0.1);
+    const safeTop = letterboxH + 14;
+    const maxTextW = Math.max(240, camera.viewWidth - 48);
 
     ctx.save();
     ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
 
     if (this.duel.phase === 'WAITING_FOR_SIGNAL') {
       ctx.fillStyle = palette.inkDark;
       ctx.font = '700 15px Georgia, serif';
-      ctx.fillText('DUELO DE REFLEXO — AGUARDE O SINAL...', cx, 84);
+      ctx.fillText('DUELO DE REFLEXO — AGUARDE O SINAL...', cx, safeTop, maxTextW);
       ctx.fillStyle = palette.inkMid;
       ctx.font = '600 12px system-ui, sans-serif';
-      ctx.fillText('Toque CORTE (ou J) assim que o lampejo vermelho surgir', cx, 106);
+      ctx.fillText(
+        'Toque CORTE (ou J) assim que o lampejo vermelho surgir',
+        cx,
+        safeTop + 22,
+        maxTextW,
+      );
     } else if (this.duel.phase === 'SIGNAL_ACTIVE') {
-      // Lampejo vermelho intenso no centro da tela
+      // Lampejo vermelho intenso no centro da área útil
       ctx.fillStyle = 'rgba(165, 43, 43, 0.22)';
       ctx.fillRect(0, 0, camera.viewWidth, camera.viewHeight);
 
-      ctx.strokeStyle = palette.danger;
       ctx.fillStyle = palette.danger;
-      ctx.lineWidth = 5;
+      ctx.font = '900 26px Georgia, serif';
+      ctx.fillText('CORTE!', cx, safeTop + 2, maxTextW);
+
+      const starY = Math.min(camera.viewHeight * 0.44, safeTop + 76);
+      const starR = Math.min(44, camera.viewHeight * 0.1);
+      ctx.strokeStyle = palette.danger;
+      ctx.lineWidth = 4.5;
       ctx.beginPath();
-      ctx.moveTo(cx - 56, cy);
-      ctx.lineTo(cx + 56, cy);
-      ctx.moveTo(cx, cy - 56);
-      ctx.lineTo(cx, cy + 56);
+      ctx.moveTo(cx - starR, starY);
+      ctx.lineTo(cx + starR, starY);
+      ctx.moveTo(cx, starY - starR);
+      ctx.lineTo(cx, starY + starR);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+      ctx.arc(cx, starY, 11, 0, Math.PI * 2);
       ctx.fill();
-
-      ctx.font = '900 28px Georgia, serif';
-      ctx.fillText('CORTE!', cx, cy - 72);
     } else if (this.duel.phase === 'SHOWING_RESULT') {
       const won = this.duel.outcome === 'player_won';
       ctx.fillStyle = won ? palette.inkDark : palette.danger;
       ctx.font = '900 24px Georgia, serif';
-      const title = won
-        ? `REAÇÃO: ${this.duel.reactionMs ?? 0} ms`
-        : 'LARGADA QUEIMADA!';
-      ctx.fillText(title, cx, cy);
+      const title = won ? `REAÇÃO: ${this.duel.reactionMs ?? 0} ms` : 'LARGADA QUEIMADA!';
+      ctx.fillText(title, cx, safeTop + 8, maxTextW);
 
       ctx.font = '700 14px Georgia, serif';
       ctx.fillStyle = palette.inkDark;
       ctx.fillText(
         won ? 'Sasaki inicia com 50% de postura!' : 'Sasaki ataca primeiro!',
         cx,
-        cy + 28,
+        safeTop + 40,
+        maxTextW,
       );
     }
 
@@ -1090,23 +1180,27 @@ export class VerticalSliceScene implements Scene {
   private renderSasakiSpeechHud(ctx: CanvasRenderingContext2D, camera: Camera2D): void {
     const { palette } = COMBAT_CONFIG;
     const cx = camera.viewWidth * 0.5;
-    const boxY = 76;
+    const letterboxH = Math.round(camera.viewHeight * 0.1);
+    const boxW = Math.min(660, camera.viewWidth - 40);
+    const boxH = 64;
+    const boxY = letterboxH + 12;
 
     ctx.save();
     ctx.fillStyle = 'rgba(23, 23, 23, 0.86)';
-    ctx.fillRect(cx - 340, boxY - 26, 680, 68);
+    ctx.fillRect(cx - boxW * 0.5, boxY, boxW, boxH);
     ctx.strokeStyle = 'rgba(232, 228, 217, 0.4)';
     ctx.lineWidth = 1;
-    ctx.strokeRect(cx - 340, boxY - 26, 680, 68);
+    ctx.strokeRect(cx - boxW * 0.5, boxY, boxW, boxH);
 
     ctx.fillStyle = palette.inkLight;
     ctx.font = '700 11px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('CAPITÃO SASAKI', cx, boxY - 8);
+    ctx.textBaseline = 'top';
+    ctx.fillText('CAPITÃO SASAKI', cx, boxY + 10, boxW - 24);
 
     ctx.fillStyle = palette.paper;
-    ctx.font = '600 17px Georgia, serif';
-    ctx.fillText(`"${SASAKI_FINAL_LINE}"`, cx, boxY + 18);
+    ctx.font = '600 16px Georgia, serif';
+    ctx.fillText(`"${SASAKI_FINAL_LINE}"`, cx, boxY + 32, boxW - 24);
     ctx.restore();
   }
 

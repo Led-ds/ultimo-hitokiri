@@ -1,3 +1,35 @@
+# M0.2 — Correção rápida antes da validação com testadores
+
+## Resumo
+- Avanço do M0.2: 100% (1 de 1 tarefa concluída)
+- Última atualização: 2026-12-07 19:21
+- Link de teste: https://led-ds.github.io/ultimo-hitokiri/
+
+## Tarefas
+| # | Tarefa | Status | % concluído | Horas gastas (estimativa) |
+| --- | --- | --- | --- | --- |
+| 1 | Corrigir o enquadramento do duelo | Concluída | 100% | 0,40 h |
+
+## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 1: Corrigir o enquadramento do duelo
+- Causa raiz identificada:
+  - `Camera2D` usava `worldWidth = 960` fixo no construtor (`COMBAT_CONFIG.world.width`), prendendo `camera.x` em `0` (`maxX = 960 - 960 = 0`) mesmo na ponte de `2400 px` do M0.1. Assim, ao posicionar o duelo no meio da ponte (`Ren = 1110`, `Sasaki = 1330`), o enquadramento ficava deslocado/cortado; o mesmo risco existia na fala final e na cena da escolha.
+- O que foi feito:
+  - Adicionado `setWorldWidth(width)`, `computeTwoCharacterFraming(...)`, `frameTwoCharacters(...)` e `setZoomTarget(targetZoom, durationMs)` em `src/rendering/camera.ts`.
+  - Durante o duelo de reflexo (`REFLEX_DUEL`), a câmera enquadra Ren e Sasaki juntos, centrada no ponto médio entre os dois, garantindo margem de pelo menos `10%` da largura da tela em cada lado e afastando o zoom (`zoom < 1`) automaticamente se os dois não couberem.
+  - Na volta para a luta (`BOSS_FIGHT`), a câmera retorna ao enquadramento normal (`zoom = 1`) com transição suave de `400 ms`.
+  - Aplicado o mesmo enquadramento (`frameTwoCharacters`) na **fala final de Sasaki** (`SASAKI_SPEECH`) e na **cena da escolha** (`CHOICE`), além de atualizar `BridgeEnvironment` e `VerticalSliceScene` para respeitarem `camera.zoom`.
+  - Reposicionados os textos do duelo, o sinal vermelho (`CORTE!`), o tempo de reação (`REAÇÃO: XXX ms`) e a caixa da fala final de Sasaki para a área segura entre as faixas pretas de cinema (`letterbox`), evitando qualquer corte em telas baixas como `858x306`.
+  - Adicionados atalhos opcionais de depuração via query string (`?stage=duel`, `?stage=speech`, `?stage=choice`) para inspeção direta das cenas.
+  - Criada suíte `tests/cameraFraming.test.ts` (4 testes) validando o enquadramento dos dois personagens com margem `>= 10%`, o zoom out quando distantes, a transição de `400 ms` e a área segura dos textos nas 4 proporções (`844x390`, `390x844`, `858x306` e `1280x720`).
+- Limitação de teste visual neste ambiente:
+  - Não foi possível abrir o navegador Chrome neste ambiente (`DevToolsActivePort` ausente e sem binário local de Chromium), portanto a verificação das 4 proporções (`844x390`, `390x844`, `858x306`, `1280x720`) foi validada matematicamente via Vitest/Node e fica pendente de confirmação visual rápida no navegador/celular pelo Alex (podendo abrir direto `https://led-ds.github.io/ultimo-hitokiri/?stage=duel` e `?stage=choice`).
+- Testes: `npm test` (51/51 passando em 12 suítes), `npm run typecheck` e `npm run build` sem erros.
+- Arquivos principais alterados:
+  - `src/rendering/camera.ts`, `src/rendering/bridgeEnvironment.ts`, `src/scenes/verticalSliceScene.ts`, `tests/cameraFraming.test.ts`, `RELATORIO.md`
+
+---
+
 # M0.1 — Fatia vertical
 
 ## Resumo

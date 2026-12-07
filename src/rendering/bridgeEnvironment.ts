@@ -193,8 +193,9 @@ export class BridgeEnvironment {
 
     ctx.restore();
 
-    // 7. Ponte de madeira em arco (no espaço do mundo)
+    // 7. Ponte de madeira em arco (no espaço do mundo, respeitando zoom da câmera)
     ctx.save();
+    ctx.scale(camera.zoom, camera.zoom);
     ctx.translate(-camera.x + camera.offsetX, -camera.y + camera.offsetY);
     this.renderBridgeStructure(ctx, camera);
     ctx.restore();
@@ -206,7 +207,8 @@ export class BridgeEnvironment {
     const slant = 0.24 * this.windStrength;
 
     ctx.save();
-    // Respingos no espaço do mundo
+    // Respingos no espaço do mundo (respeitando zoom da câmera)
+    ctx.scale(camera.zoom, camera.zoom);
     ctx.translate(-camera.x + camera.offsetX, -camera.y + camera.offsetY);
     ctx.strokeStyle = palette.paper;
     ctx.lineWidth = 1.2;
@@ -364,8 +366,9 @@ export class BridgeEnvironment {
 
   private renderBridgeStructure(ctx: CanvasRenderingContext2D, camera: Camera2D): void {
     const { palette } = COMBAT_CONFIG;
+    const visibleW = camera.viewWidth / Math.max(0.25, camera.zoom);
     const startX = Math.max(0, Math.floor((camera.x - 160) / 40) * 40);
-    const endX = Math.min(BRIDGE_WORLD_WIDTH, Math.ceil((camera.x + camera.viewWidth + 160) / 40) * 40);
+    const endX = Math.min(BRIDGE_WORLD_WIDTH, Math.ceil((camera.x + visibleW + 160) / 40) * 40);
 
     // 1. Pilares de madeira mergulhando no rio
     ctx.fillStyle = palette.inkDark;
