@@ -1,8 +1,8 @@
 # M0.2 — Visual de Ren e controles de PC
 
 ## Resumo
-- Avanço: 100% (2 de 2 tarefas concluídas)
-- Última atualização: 2026-12-07 19:40
+- Avanço: 100% (3 de 3 tarefas concluídas)
+- Última atualização: 2026-12-07 19:58
 - Link de teste: https://led-ds.github.io/ultimo-hitokiri/ (Galeria de Poses direta: https://led-ds.github.io/ultimo-hitokiri/?stage=gallery)
 
 ## Tarefas
@@ -10,8 +10,22 @@
 | --- | --- | --- | --- | --- |
 | 1 | Teste visual de Ren em peças pintadas | Concluída | 100% | 0,55 h |
 | 2 | Controles de teclado e mouse no PC | Concluída | 100% | 0,45 h |
+| 3 | Visual pintado do Sasaki e do guarda | Concluída | 100% | 0,55 h |
 
 ## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 3: Visual pintado do Sasaki e do guarda
+- O que foi feito:
+  - Generalizado o rig em `src/rendering/paintedRig.ts` (`REN_PARTS`, `SASAKI_PARTS`, `GUARD_PARTS` e `drawPaintedCharacter`) sem duplicar o código do esqueleto; `src/rendering/renPaintedRig.ts` passou a delegar diretamente para `paintedRig.ts`.
+  - Todos os `Path2D` dos 3 personagens são pré-compilados uma única vez em `compiledCache` (zero alocação de caminhos por quadro, protegendo os 60 fps mesmo na Fase 3 de Sasaki com Ren + Sasaki + 2 guardas na tela).
+  - **Capitão Sasaki** (`sasaki-caminho-3.svg`): *haori* cinza `#4B4B4B` com faixa clara `#E8E4D9` nos ombros e nas barras das mangas, gola interna preta com V branco, *obi* cinza `#96938D`, *hakama* preta com dobras duplas `#4B4B4B`, faixa branca na testa (*hachimaki*) com duas pontas soltas que balançam levemente conforme o movimento, barba curta, bigode e sobrancelha marcada, postura ereta e escala `1,09`.
+  - **Guarda da Milícia** (`guarda-caminho-3.svg`): chapéu cônico largo (*jingasa*) com pino no topo e cordão no queixo, jaqueta curta `#4B4B4B` com cordas claras cruzadas (*tasuki*) no peito, mangas amarradas mais estreitas com faixa clara no pulso, *hakama* cinza mais clara `#5A5A5A` com dobras `#2E2E2E`, *obi* preto `#171717` e espada mais curta sem trançado.
+  - Revisada a legibilidade do aviso de ataque só pela silhueta: tanto a preparação da investida do Sasaki quanto o aviso de `600 ms` do Guarda mantêm grande deslocamento de lâmina + brilho vermelho na ponta.
+  - Atualizada a **Galeria de Poses** (`src/scenes/poseGalleryScene.ts`, acessível em `https://led-ds.github.io/ultimo-hitokiri/?stage=gallery`) mostrando os três personagens pintados lado a lado (em 3 faixas: Ren, Sasaki e Guarda) com a 1ª coluna dedicada ao visual antigo (geométrico) de cada um para comparação imediata.
+  - Adicionada suíte `tests/paintedRig.test.ts` (3 testes).
+- Testes: `npm test` (59/59 passando em 15 suítes), `npm run typecheck` e `npm run build` (`37,49 kB` gzip) sem erros. Não testado em navegador ou celular real neste ambiente.
+- Arquivos principais alterados:
+  - `src/rendering/paintedRig.ts`, `src/rendering/renPaintedRig.ts`, `src/rendering/sumieCharacter.ts`, `src/scenes/poseGalleryScene.ts`, `tests/paintedRig.test.ts`
+
 ### 2026-12-07 — Tarefa 2: Controles de teclado e mouse no PC
 - O que foi feito:
   - Criado `src/input/pcControls.ts` com mapeamento completo de teclado (`A/D` ou `←/→` andar, `J` ataque leve/pesado, `K` guarda/aparo, `L` / `Espaço` / `Shift` esquiva, `Esc` / `P` pausar/voltar, `Enter` / `Espaço` confirmar) e `MouseInput` restrito ao canvas (clique esquerdo = ataque leve/pesado com os mesmos `300 ms`, clique direito = aparo/defesa, bloqueando `contextmenu` sobre o canvas).
@@ -39,7 +53,11 @@
   1. `hakamaHipBridge`: ponte central de tecido na altura do quadril da *hakama* para evitar frestas entre as duas pernas durante corrida, esquiva e golpes amplos.
   2. `backArmSleeve` + mão de trás: manga larga articulada em 2 segmentos e mão clara contornada para o braço de trás (a referência mostra apenas o perfil da manga esquerda colada ao tronco).
   3. `frontForearmSleeve`: divisão da manga da frente em segmento superior + antebraço/boca de manga para dobrar naturalmente em todos os estados de combate.
-- **Observação de caminho do arquivo de referência:** o SVG de referência estava na raiz do repositório (`ren-caminho-3.svg`) e não em `referencia/ren-caminho-3.svg`; foi usado diretamente o arquivo `ren-caminho-3.svg`.
+- **Observação de caminho dos arquivos de referência:** os SVGs (`ren-caminho-3.svg`, `sasaki-caminho-3.svg` e `guarda-caminho-3.svg`) estavam na raiz do repositório e não na subpasta `referencia/`; foram usados diretamente os arquivos da raiz.
+- **Peças extras criadas para Sasaki e Guarda (mesmo estilo das referências):**
+  - `hakamaHipBridge`: ponte central de tecido no quadril para Sasaki (`#171717`) e Guarda (`#5A5A5A`), evitando frestas durante corrida, esquiva e golpes amplos.
+  - `backArmSleeve` + mão de trás: manga articulada em 2 segmentos (manga larga com barra clara `#E8E4D9` no Sasaki; manga amarrada mais estreita com faixa clara no pulso no Guarda) + mão clara contornada.
+  - `frontForearmSleeve`: segmento de antebraço/boca de manga para dobrar naturalmente em todas as poses de ataque, aviso, atordoado e de joelhos.
 
 ---
 

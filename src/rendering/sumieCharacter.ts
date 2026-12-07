@@ -1,7 +1,7 @@
 import { COMBAT_CONFIG } from '../combat/config';
 import type { GuardEntity } from '../entities/guard';
 import type { RenEntity } from '../entities/ren';
-import { drawRenPainted } from './renPaintedRig';
+import { drawPaintedCharacter } from './paintedRig';
 
 // Pose articulada de um espadachim (ângulos em radianos no referencial voltado para a direita).
 export interface CharacterPose {
@@ -473,7 +473,7 @@ export const SASAKI_KEY_POSES: Record<KeyPoseName, CharacterPose> = {
 };
 
 // --- Poses-chave do Guarda (mais pesado, aviso inconfundível pela silhueta) ---
-const GUARD_POSES = {
+export const GUARD_POSES = {
   idle: {
     torsoLean: 0.06,
     hipDrop: 3,
@@ -623,6 +623,7 @@ export interface DrawCharacterOptions {
   readonly facing: 1 | -1;
   readonly pose: CharacterPose;
   readonly kind: CharacterKind;
+  readonly visualStyle?: 'painted' | 'legacy';
   readonly renStyle?: 'painted' | 'legacy';
   readonly alpha?: number;
   readonly highlightDanger?: boolean;
@@ -630,15 +631,15 @@ export interface DrawCharacterOptions {
   readonly parryGlow?: boolean;
 }
 
-// Desenha um personagem em recortes articulados sumi-e de alto contraste e retorna
-// as coordenadas da lâmina no mundo para gerar o rastro de pincelada.
+// Desenha um personagem em peças pintadas (ren/sasaki/guard) sobre o esqueleto articulado
+// e retorna as coordenadas da lâmina no mundo para gerar o rastro de pincelada.
 export function drawSumieCharacter(
   ctx: CanvasRenderingContext2D,
   opts: DrawCharacterOptions,
 ): SwordTipWorld {
-  // Ren usa o novo rig de peças pintadas (ren-caminho-3.svg), exceto quando 'legacy' é pedido para comparação
-  if (opts.kind === 'ren' && opts.renStyle !== 'legacy') {
-    return drawRenPainted(ctx, opts);
+  const style = opts.visualStyle ?? opts.renStyle ?? 'painted';
+  if (style !== 'legacy') {
+    return drawPaintedCharacter(ctx, opts);
   }
 
   const { palette } = COMBAT_CONFIG;

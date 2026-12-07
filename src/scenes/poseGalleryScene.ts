@@ -3,13 +3,79 @@ import type { Scene } from '../core/scene';
 import type { Camera2D } from '../rendering/camera';
 import {
   drawSumieCharacter,
-  GALLERY_POSE_LIST,
+  GUARD_POSES,
   REN_KEY_POSES,
+  REN_POSES,
   SASAKI_KEY_POSES,
+  SASAKI_POSES,
+  type CharacterKind,
+  type CharacterPose,
 } from '../rendering/sumieCharacter';
 
-// Cena de depuração: "Galeria de Poses" lado a lado para comparar o Ren novo (peças pintadas)
-// com o Ren antigo (geométrico) e conferir as poses do Capitão Sasaki.
+interface GallerySlot {
+  readonly label: string;
+  readonly pose: CharacterPose;
+  readonly visualStyle: 'painted' | 'legacy';
+  readonly telegraph?: boolean;
+  readonly parryGlow?: boolean;
+  readonly highlightDanger?: boolean;
+  readonly alpha?: number;
+}
+
+interface GalleryRow {
+  readonly title: string;
+  readonly kind: CharacterKind;
+  readonly facing: 1 | -1;
+  readonly slots: ReadonlyArray<GallerySlot>;
+}
+
+const GALLERY_ROWS: ReadonlyArray<GalleryRow> = [
+  {
+    title: 'REN (ren-caminho-3.svg)',
+    kind: 'ren',
+    facing: 1,
+    slots: [
+      { label: 'Antigo (Guarda)', pose: REN_KEY_POSES.guard, visualStyle: 'legacy' },
+      { label: 'Novo (Guarda)', pose: REN_KEY_POSES.guard, visualStyle: 'painted' },
+      { label: 'Ataque leve', pose: REN_KEY_POSES.lightAttack, visualStyle: 'painted' },
+      { label: 'Pesado', pose: REN_KEY_POSES.heavyAttack, visualStyle: 'painted' },
+      { label: 'Aparo', pose: REN_KEY_POSES.parry, visualStyle: 'painted', parryGlow: true },
+      { label: 'Esquiva', pose: REN_KEY_POSES.dodge, visualStyle: 'painted', alpha: 0.65 },
+      { label: 'Atordoado', pose: REN_KEY_POSES.stunned, visualStyle: 'painted', highlightDanger: true },
+    ],
+  },
+  {
+    title: 'CAPITÃO SASAKI (sasaki-caminho-3.svg)',
+    kind: 'sasaki',
+    facing: -1,
+    slots: [
+      { label: 'Antigo (Guarda)', pose: SASAKI_KEY_POSES.guard, visualStyle: 'legacy' },
+      { label: 'Novo (Guarda)', pose: SASAKI_KEY_POSES.guard, visualStyle: 'painted' },
+      { label: 'Aviso Investida', pose: SASAKI_POSES.lungeWindup, visualStyle: 'painted', telegraph: true },
+      { label: 'Investida', pose: SASAKI_POSES.lungeThrust, visualStyle: 'painted' },
+      { label: 'Corte', pose: SASAKI_POSES.comboSlash1, visualStyle: 'painted' },
+      { label: 'Atordoado', pose: SASAKI_KEY_POSES.stunned, visualStyle: 'painted', highlightDanger: true },
+      { label: 'De joelhos', pose: SASAKI_KEY_POSES.kneeling, visualStyle: 'painted' },
+    ],
+  },
+  {
+    title: 'GUARDA DA MILÍCIA (guarda-caminho-3.svg)',
+    kind: 'guard',
+    facing: -1,
+    slots: [
+      { label: 'Antigo (Guarda)', pose: GUARD_POSES.idle, visualStyle: 'legacy' },
+      { label: 'Novo (Guarda)', pose: GUARD_POSES.idle, visualStyle: 'painted' },
+      { label: 'Aviso 600 ms', pose: GUARD_POSES.telegraph, visualStyle: 'painted', telegraph: true },
+      { label: 'Ataque', pose: GUARD_POSES.attack, visualStyle: 'painted' },
+      { label: 'Defesa', pose: REN_POSES.guard, visualStyle: 'painted' },
+      { label: 'Atordoado', pose: GUARD_POSES.stunned, visualStyle: 'painted', highlightDanger: true },
+      { label: 'Queda', pose: REN_POSES.dead, visualStyle: 'painted' },
+    ],
+  },
+];
+
+// Cena de depuração: "Galeria de Poses" comparando os 3 personagens em peças pintadas
+// lado a lado com o antigo (geométrico) de cada um na primeira coluna.
 export class PoseGalleryScene implements Scene {
   private elapsedMs = 0;
 
@@ -28,83 +94,73 @@ export class PoseGalleryScene implements Scene {
 
     // Cabeçalho
     ctx.fillStyle = palette.inkDark;
-    ctx.font = '800 16px Georgia, serif';
+    ctx.font = '800 15.5px Georgia, serif';
     ctx.textAlign = 'left';
-    ctx.fillText('GALERIA DE POSES — COMPARAÇÃO REN NOVO × ANTIGO & SASAKI', 22, 26);
+    ctx.fillText('GALERIA DE POSES — REN, CAPITÃO SASAKI E GUARDA (ANTIGO × PEÇAS PINTADAS)', 20, 24);
 
     ctx.fillStyle = palette.inkMid;
     ctx.font = '600 10.5px system-ui, sans-serif';
     ctx.fillText(
-      'Linha 1: Ren novo (peças pintadas ren-caminho-3.svg) · Linha 2: Ren antigo (geométrico) · Linha 3: Capitão Sasaki',
-      22,
-      42,
+      'Coluna 1: visual antigo (geométrico) · Colunas 2–7: peças pintadas (guarda, aviso de ataque, ataques, atordoado e de joelhos/queda)',
+      20,
+      40,
     );
 
-    const cols = GALLERY_POSE_LIST.length;
-    const marginX = 56;
-    const usableW = Math.max(400, width - marginX * 2);
-    const stepX = usableW / Math.max(1, cols - 1);
+    const cols = 7;
+    const marginX = 62;
+    const usableW = Math.max(460, width - marginX * 2);
+    const stepX = usableW / (cols - 1);
 
-    const renNewFloorY = Math.round(height * 0.34);
-    const renOldFloorY = Math.round(height * 0.64);
-    const sasakiFloorY = Math.round(height * 0.94);
+    // Linha vertical separando a coluna "Antigo" das colunas "Novo"
+    const dividerX = marginX + stepX * 0.5;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(75, 75, 75, 0.35)';
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(dividerX, 48);
+    ctx.lineTo(dividerX, height - 10);
+    ctx.stroke();
+    ctx.restore();
 
-    this.drawRowFloor(ctx, width, renNewFloorY, 'REN — NOVO (PEÇAS PINTADAS)');
-    this.drawRowFloor(ctx, width, renOldFloorY, 'REN — ANTIGO (GEOMÉTRICO)');
-    this.drawRowFloor(ctx, width, sasakiFloorY, 'CAPITÃO SASAKI');
+    const rowFloors = [
+      Math.round(height * 0.34),
+      Math.round(height * 0.64),
+      Math.round(height * 0.94),
+    ];
 
-    const glint = 0.5 + 0.5 * Math.sin(this.elapsedMs * 0.005);
+    const glint = 0.5 + 0.5 * Math.sin(this.elapsedMs * 0.006);
 
-    for (let i = 0; i < cols; i += 1) {
-      const entry = GALLERY_POSE_LIST[i];
-      if (!entry) continue;
-      const x = marginX + i * stepX;
+    for (let r = 0; r < GALLERY_ROWS.length; r += 1) {
+      const row = GALLERY_ROWS[r];
+      const floorY = rowFloors[r];
+      if (!row || floorY === undefined) continue;
 
-      // Linha 1: Ren novo (peças pintadas)
-      drawSumieCharacter(ctx, {
-        x,
-        y: renNewFloorY,
-        facing: 1,
-        pose: REN_KEY_POSES[entry.key],
-        kind: 'ren',
-        renStyle: 'painted',
-        parryGlow: entry.key === 'parry',
-        highlightDanger: entry.key === 'stunned',
-        alpha: entry.key === 'dodge' ? 0.55 : 1,
-      });
+      this.drawRowFloor(ctx, width, floorY, row.title);
 
-      // Linha 2: Ren antigo (geométrico) para comparação lado a lado
-      drawSumieCharacter(ctx, {
-        x,
-        y: renOldFloorY,
-        facing: 1,
-        pose: REN_KEY_POSES[entry.key],
-        kind: 'ren',
-        renStyle: 'legacy',
-        parryGlow: entry.key === 'parry',
-        highlightDanger: entry.key === 'stunned',
-        alpha: entry.key === 'dodge' ? 0.55 : 1,
-      });
+      for (let c = 0; c < row.slots.length; c += 1) {
+        const slot = row.slots[c];
+        if (!slot) continue;
+        const x = marginX + c * stepX;
 
-      // Linha 3: Capitão Sasaki
-      drawSumieCharacter(ctx, {
-        x,
-        y: sasakiFloorY,
-        facing: -1,
-        pose: SASAKI_KEY_POSES[entry.key],
-        kind: 'sasaki',
-        parryGlow: entry.key === 'parry',
-        highlightDanger: entry.key === 'stunned',
-        telegraphGlint: entry.key === 'heavyAttack' ? glint : 0,
-      });
+        drawSumieCharacter(ctx, {
+          x,
+          y: floorY,
+          facing: row.facing,
+          pose: slot.pose,
+          kind: row.kind,
+          visualStyle: slot.visualStyle,
+          parryGlow: slot.parryGlow,
+          highlightDanger: slot.highlightDanger,
+          telegraphGlint: slot.telegraph ? glint : 0,
+          alpha: slot.alpha,
+        });
 
-      // Rótulos das poses
-      ctx.fillStyle = palette.inkDark;
-      ctx.font = '700 10.5px Georgia, serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(entry.label, x, renNewFloorY + 15);
-      ctx.fillText(entry.label, x, renOldFloorY + 15);
-      ctx.fillText(entry.label, x, sasakiFloorY + 15);
+        ctx.fillStyle = slot.visualStyle === 'legacy' ? palette.inkMid : palette.inkDark;
+        ctx.font = slot.visualStyle === 'legacy' ? '600 10px system-ui, sans-serif' : '700 10px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(slot.label, x, floorY + 14);
+      }
     }
 
     ctx.restore();
@@ -119,15 +175,15 @@ export class PoseGalleryScene implements Scene {
     const { palette } = COMBAT_CONFIG;
 
     ctx.strokeStyle = palette.inkDark;
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(20, floorY);
-    ctx.lineTo(width - 20, floorY);
+    ctx.moveTo(18, floorY);
+    ctx.lineTo(width - 18, floorY);
     ctx.stroke();
 
     ctx.fillStyle = palette.inkMid;
     ctx.font = '800 10px Georgia, serif';
     ctx.textAlign = 'left';
-    ctx.fillText(rowTitle, 22, floorY - 102);
+    ctx.fillText(rowTitle, 20, floorY - 104);
   }
 }
