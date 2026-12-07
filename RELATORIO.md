@@ -1,8 +1,8 @@
 # Relatório do laboratório de combate (M0)
 
 ## Resumo
-- Avanço do M0: 50%  (média das 8 tarefas pelo % de cada uma)
-- Última atualização: 2026-12-07 15:07
+- Avanço do M0: 62.5%  (média das 8 tarefas pelo % de cada uma)
+- Última atualização: 2026-12-07 15:09
 - Link de teste: (ainda não publicado — previsto para a Tarefa 8)
 
 ## Tarefas
@@ -12,12 +12,32 @@
 | 2 | Laço de jogo e câmera | Concluída | 100% | 0,40 h |
 | 3 | Controles de toque: analógico + 3 botões | Concluída | 100% | 0,50 h |
 | 4 | Máquina de estados de Ren | Concluída | 100% | 0,65 h |
-| 5 | Guarda inimigo com aviso de ataque + boneco de treino | A fazer | 0% | — |
+| 5 | Guarda inimigo com aviso de ataque + boneco de treino | Concluída | 100% | 0,70 h |
 | 6 | Postura, congelamento no impacto e tremor | A fazer | 0% | — |
 | 7 | Teste de visual sumi-e com Ren e o guarda | A fazer | 0% | — |
 | 8 | Publicar o link de teste do laboratório | A fazer | 0% | — |
 
 ## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 5: Guarda inimigo com aviso de ataque + boneco de treino
+- O que foi feito:
+  - Criado `src/entities/guard.ts` (`GuardEntity`) com IA completa em máquina de estados (`APPROACH`, `SPACING`, `GUARDING`, `TELEGRAPH`, `ATTACK_ACTIVE`, `RECOVERY`, `RETREAT`, `STAGGER`, `STUNNED`, `DEAD`), aviso de ataque de `600 ms`, chance de combo de 2 golpes, recuo automático quando a postura passa de `70`, atordoamento de `1,5 s` abrindo golpe final quando a postura chega a `100`, vida equivalente a 6 golpes leves e renascimento após `3 s`.
+  - Criado `src/combat/parryEvaluator.ts` (`evaluateParryTiming`) e `src/entities/trainingDummy.ts` (`TrainingDummyEntity`): boneco de treino que não ataca de verdade, exibe o dano de cada golpe recebido (`-1 (leve)` / `-2 (pesado)`) e dispara um ataque falso periódico com aviso de `600 ms`, classificando tentativas de aparo como `"perfeito"`, `"cedo"` ou `"tarde"` com diferença em milissegundos.
+  - Integrados Guarda e Boneco na `CombatLabScene` e postura do Guarda no painel `DEP`.
+  - Adicionados 7 testes unitários em `tests/combatEntities.test.ts`.
+- Decisões tomadas e por quê:
+  - Incluído o estado `GUARDING` no Guarda (ativado após receber 2 golpes leves seguidos) para dar utilidade real à quebra de guarda do golpe pesado de Ren.
+  - Na avaliação do boneco, a janela de `"perfeito"` corresponde a `[-parryWindowMs, +20 ms]` em relação ao instante do impacto, espelhando exatamente a janela real da máquina de estados de Ren (com 20 ms de tolerância após o impacto).
+- Problemas encontrados:
+  - Corrigido import relativo em `src/entities/guard.ts` (`../combat/config`) e ajustado passo exato no teste do aviso de 600 ms.
+- Testes: `npm test` (25/25 passando em 5 arquivos de teste), `npm run typecheck` e `npm run build` sem erros.
+- Desempenho medido (quadros por segundo, onde): Ainda sem medição no navegador (prevista após Tarefa 6 e 7).
+- Arquivos principais alterados:
+  - `src/combat/parryEvaluator.ts`, `src/entities/guard.ts`, `src/entities/trainingDummy.ts`
+  - `src/scenes/combatLabScene.ts`, `src/main.ts`, `tests/combatEntities.test.ts`
+- Como testar (passo a passo para o Alex no celular):
+  - Ainda sem link publicado. Localmente: ir até o boneco à esquerda para testar golpes (ver o dano) e treinar aparo no ataque falso com aviso vermelho (ver "PERFEITO/CEDO/TARDE" em ms); ir à direita para enfrentar o Guarda, aparar seus golpes com aviso de 600 ms e quebrar sua postura.
+- Próximo passo: Tarefa 6 — Postura, congelamento no impacto (4 quadros no pesado e aparo, 2 no leve), tremor de tela (4 px por 150 ms), HUD mínimo de corações/postura e eventos de combate testáveis.
+
 ### 2026-12-07 — Tarefa 4: Máquina de estados de Ren
 - O que foi feito:
   - Criado `src/combat/posture.ts` (`PostureGauge`) com barra de 0–100, atraso de 2 s sem dano e recuperação exata de 10 pontos/s.

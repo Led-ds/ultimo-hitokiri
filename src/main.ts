@@ -68,7 +68,7 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
               ? `ATTACK_LIGHT (${labScene.ren.fsm.lightComboStep})`
               : labScene.ren.fsm.state,
           renPosture: labScene.ren.fsm.posture.current,
-          guardPosture: 0,
+          guardPosture: labScene.guard.posture.current,
           parryWindowMs: activeParryWindowMs,
           paused,
         });
