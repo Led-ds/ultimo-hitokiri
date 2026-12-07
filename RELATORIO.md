@@ -1,9 +1,9 @@
 # M0.1 — Fatia vertical
 
 ## Resumo
-- Avanço do M0.1: 83.3% (5 de 6 tarefas concluídas)
-- Última atualização: 2026-12-07 19:01
-- Link de teste: https://led-ds.github.io/ultimo-hitokiri/ (publicação do M0.1 prevista ao final da Tarefa 6)
+- Avanço do M0.1: 100% (6 de 6 tarefas concluídas)
+- Última atualização: 2026-12-07 19:05
+- Link de teste: https://led-ds.github.io/ultimo-hitokiri/
 
 ## Tarefas
 | # | Tarefa | Status | % concluído | Horas gastas (estimativa) |
@@ -13,9 +13,19 @@
 | 3 | Cenário da ponte com chuva | Concluída | 100% | 0,40 h |
 | 4 | Chefe Sasaki com duelo de reflexo | Concluída | 100% | 0,85 h |
 | 5 | Efeito de filme antigo e uma cartela | Concluída | 100% | 0,40 h |
-| 6 | Som: chuva, tambores e impactos | Pendente | 0% | — |
+| 6 | Som: chuva, tambores e impactos | Concluída | 100% | 0,55 h |
 
 ## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 6: Som: chuva, tambores e impactos
+- O que foi feito:
+  - Criado `src/audio/soundEngine.ts` (`SoundEngine`), 100% Web Audio sem arquivos externos: chuva contínua (ruído filtrado), vento no duelo de reflexo, passos de madeira, tambores graves (*taiko*) entrando automaticamente na Fase 2 da luta contra Sasaki, e impactos distintos para golpe leve, pesado, golpe defendido, **aparo perfeito** (som metálico seco), sinal do duelo e golpe final.
+  - Implementado destravamento de áudio no primeiro toque compatível com iPhone/Safari: `navigator.audioSession.type = 'playback'` quando disponível, `AudioContext.resume()`, buffer silencioso de 1 amostra e elemento `<audio>` silencioso em loop (WAV PCM gerado em memória), seguindo o padrão de `O Guardião Relutante.html`.
+  - Adicionado botão compacto `SOM` / `MUDO` no canto superior direito ao lado de `DEP`, além de pausa limpa de áudio via `visibilitychange`.
+  - Adicionados 3 testes unitários em `tests/soundEngine.test.ts`.
+- Testes: `npm test` (47/47 passando em 11 suítes), `npm run typecheck` e `npm run build` (bundle JS total `31,50 kB` gzip) sem erros.
+- Arquivos principais alterados:
+  - `src/audio/soundEngine.ts`, `src/main.ts`, `src/style.css`, `tests/soundEngine.test.ts`
+
 ### 2026-12-07 — Tarefa 5: Efeito de filme antigo e uma cartela
 - O que foi feito:
   - Criado `src/rendering/filmGrainOverlay.ts` (`FilmGrainOverlay`) com textura de granulado `160 × 160` gerada uma única vez em canvas fora da tela e repetida com deslocamento pseudoaleatório a cada 2 quadros.
@@ -79,6 +89,28 @@
 
 ## Pendências para o Alex (M0.1)
 - Nenhuma alteração foi feita nos valores de combate de `src/combat/config.ts`.
+- **Teste em celular real (especialmente iPhone):** validar o destravamento do áudio no primeiro toque com a chave silenciosa ligada, o equilíbrio de volume entre chuva/tambores/aparo e o FPS real no painel `DEP` (com e sem **Reduzir efeitos**).
+- **Ritmo da Fase 3 de Sasaki:** confirmar com os 5 testadores se os 2 guardas chamados na Fase 3 juntos com Sasaki mantêm o desafio justo ou se devem entrar com vida reduzida.
+
+## Entrega do M0.1
+- **Link de teste:** https://led-ds.github.io/ultimo-hitokiri/
+- **O que funciona:**
+  - Sequência completa da fatia vertical na ordem especificada: cartela de abertura → ponte na chuva com 2 guardas (um de cada vez) → cartela intermediária → duelo de reflexo contra Capitão Sasaki → luta em 3 fases → fala final de joelhos → escolha (*Poupar* / *Golpe final* salva em `localStorage` na chave `escolhas.j1_sasaki`) → desfecho dedicado → cartela final com botão **Jogar de novo**.
+  - Fichas visuais em `docs/fichas-visuais.md` e cena **Galeria de Poses** + **Laboratório M0** acessíveis pelo menu `DEP`.
+  - Animações por poses-chave interpoladas sincronizadas com `src/combat/config.ts` para Ren e Capitão Sasaki.
+  - Cenário da ponte de madeira em arco com camadas de telhados em paralaxe, rio com reflexos, lanternas com balanço e chuva com respingos, tudo na paleta do M0.
+  - Efeito de filme antigo (granulado em textura pré-gerada deslocada a cada 2 quadros, riscos ocasionais, vinheta em cache, oscilação de brilho `<= 2%`, faixas pretas de cinema e botão **Reduzir efeitos** no `DEP`).
+  - Áudio 100% Web Audio sem arquivos externos (chuva, vento, passos, tambores graves na Fase 2, impactos distintos + aparo metálico seco, destravamento iOS e botão `SOM`/`MUDO`).
+  - 47 testes unitários passando em 11 suítes (`npm test`), checagem `strict` (`npm run typecheck`) e build de produção (`31,50 kB` gzip).
+- **O que não funciona / limitações atuais:**
+  - Não houve execução em navegador nem em aparelho celular real dentro deste ambiente; toda validação automática foi feita via Vitest/Node e build Vite.
+  - Os controles de toque permanecem sobrepostos também durante as cartelas caso o usuário ative toque manual no desktop (não bloqueiam o toque de avanço, mas podem ser ocultados em `DEP`).
+- **Duração medida da sequência completa:** Não medida em sessão humana real neste ambiente. A duração projetada é de **3 a 5 minutos** (cartelas ~9 s, 2 guardas ~60–90 s, duelo de reflexo ~5 s, luta de 3 fases contra Sasaki ~90–150 s, fala/escolha/desfecho ~20 s); a cartela final já exibe automaticamente o tempo cronometrado de cada partida para coleta com os testadores.
+- **Quadros por segundo medidos e onde:** Não medido em navegador ou celular real neste ambiente. O orçamento de desenho foi projetado para 60 fps estáveis (DPR <= 2, granulado em textura única deslocada a cada 2 quadros, vinheta em cache offscreen, pool limitado de gotas/respingos e opção **Reduzir efeitos** no `DEP`); o FPS ao vivo pode ser conferido diretamente em `DEP`.
+- **Riscos para a validação com testadores:**
+  - **Dificuldade do pico na Fase 3 (Sasaki + 2 guardas):** se jogadores casuais no celular forem encurralados pelos dois lados, podem morrer repetidamente antes da cena da escolha; vale observar a taxa de retries na Fase 3.
+  - **Áudio em modelos variados de iPhone/Android:** embora o destravamento siga o padrão validado de `O Guardião Relutante.html`, versões diferentes de iOS Safari podem exigir um segundo toque se o primeiro ocorrer durante transição de foco.
+  - **Legibilidade da janela de guarda aberta (1,2 s) de Sasaki:** confirmar se os testadores percebem o aviso `GUARDA ABERTA!` e aproveitam para punir após o 3º corte.
 
 ---
 

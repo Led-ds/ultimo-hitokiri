@@ -1,4 +1,5 @@
 import './style.css';
+import { SoundEngine } from './audio/soundEngine';
 import { COMBAT_CONFIG } from './combat/config';
 import { GameLoop } from './core/gameLoop';
 import { SceneManager } from './core/scene';
@@ -32,12 +33,34 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
     viewport.setTouchControlsVisible(input.touch.isVisible);
 
     const scenes = new SceneManager();
+    const soundEngine = new SoundEngine();
     const filmOverlay = new FilmGrainOverlay();
-    const verticalSliceScene = new VerticalSliceScene(input, camera, uiRoot);
+    const verticalSliceScene = new VerticalSliceScene(input, camera, uiRoot, soundEngine);
     const labScene = new CombatLabScene(input, camera);
     const poseGalleryScene = new PoseGalleryScene();
     let currentSceneId = 'slice';
     scenes.setScene(verticalSliceScene);
+
+    // Destravamento de áudio no primeiro toque/tecla (iPhone + navegadores modernos)
+    const unlockOnce = (): void => {
+      soundEngine.unlock();
+    };
+    window.addEventListener('pointerdown', unlockOnce, { passive: true });
+    window.addEventListener('keydown', unlockOnce, { passive: true });
+
+    // Botão compacto para ligar/desligar som ao lado de DEP
+    const soundBtn = document.createElement('button');
+    soundBtn.type = 'button';
+    soundBtn.className = 'sound-toggle';
+    soundBtn.textContent = 'SOM';
+    soundBtn.setAttribute('aria-label', 'Ligar ou desligar som');
+    soundBtn.addEventListener('click', () => {
+      soundEngine.unlock();
+      const isMuted = soundEngine.toggleMuted();
+      soundBtn.textContent = isMuted ? 'MUDO' : 'SOM';
+      soundBtn.classList.toggle('muted', isMuted);
+    });
+    uiRoot.appendChild(soundBtn);
 
     let activeParryWindowMs = COMBAT_CONFIG.parryPresets[COMBAT_CONFIG.defaultParryPreset];
     let paused = false;
@@ -81,6 +104,7 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
         input.step(dtMs);
         scenes.updateFixed(dtMs);
         camera.updateEffects(dtMs);
+        soundEngine.update(dtMs);
         filmOverlay.update(
           dtMs,
           currentSceneId === 'slice' && verticalSliceScene.isCinematicLetterbox,
@@ -120,6 +144,7 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
       },
       onVisibilityPauseChange: (isPaused) => {
         paused = isPaused;
+        soundEngine.setPagePaused(isPaused);
       },
     });
 
