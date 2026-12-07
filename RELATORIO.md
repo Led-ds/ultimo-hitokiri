@@ -1,8 +1,8 @@
 # Relatório do laboratório de combate (M0)
 
 ## Resumo
-- Avanço do M0: 37.5%  (média das 8 tarefas pelo % de cada uma)
-- Última atualização: 2026-12-07 15:05
+- Avanço do M0: 50%  (média das 8 tarefas pelo % de cada uma)
+- Última atualização: 2026-12-07 15:07
 - Link de teste: (ainda não publicado — previsto para a Tarefa 8)
 
 ## Tarefas
@@ -11,13 +11,34 @@
 | 1 | Criar projeto TypeScript + Vite + testes | Concluída | 100% | 0,25 h |
 | 2 | Laço de jogo e câmera | Concluída | 100% | 0,40 h |
 | 3 | Controles de toque: analógico + 3 botões | Concluída | 100% | 0,50 h |
-| 4 | Máquina de estados de Ren | A fazer | 0% | — |
+| 4 | Máquina de estados de Ren | Concluída | 100% | 0,65 h |
 | 5 | Guarda inimigo com aviso de ataque + boneco de treino | A fazer | 0% | — |
 | 6 | Postura, congelamento no impacto e tremor | A fazer | 0% | — |
 | 7 | Teste de visual sumi-e com Ren e o guarda | A fazer | 0% | — |
 | 8 | Publicar o link de teste do laboratório | A fazer | 0% | — |
 
 ## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 4: Máquina de estados de Ren
+- O que foi feito:
+  - Criado `src/combat/posture.ts` (`PostureGauge`) com barra de 0–100, atraso de 2 s sem dano e recuperação exata de 10 pontos/s.
+  - Criado `src/combat/renStateMachine.ts` (`RenStateMachine`) com todos os 10 estados (`IDLE`, `MOVING`, `ATTACK_LIGHT` 1/2/3, `ATTACK_HEAVY`, `GUARD`, `PARRY`, `DODGE`, `RECOVERY`, `STAGGER`, `DEAD`), tabela explícita de interrupções (`REN_INTERRUPTION_MATRIX`), fases de golpe (`startup` e `active`), janela de aparo ajustável, esquiva com invulnerabilidade e recarga, e resolução de ataques recebidos.
+  - Criado `src/entities/ren.ts` (`RenEntity`) integrando posição, vida (5 corações) e máquina de estados sem depender do Canvas.
+  - Conectado Ren à `CombatLabScene` e ao `DebugPanel` (exibindo estado em tempo real e postura de Ren).
+  - Adicionados 7 testes unitários completos em `tests/renStateMachine.test.ts`.
+- Decisões tomadas e por quê:
+  - Durante `RECOVERY` dos golpes leves 1 e 2, é permitido encadear o próximo golpe do combo, além de cancelar em `DODGE` ou `PARRY` para dar responsividade no celular; já durante `startup` e `active` o golpe fica comprometido (interrompível apenas por `STAGGER` ou `DEAD`).
+  - Após um aparo perfeito bem-sucedido dentro de `PARRY`, Ren pode contra-atacar imediatamente com `ATTACK_LIGHT`.
+- Problemas encontrados:
+  - Ajuste fino na fronteira dos 2000 ms de `PostureGauge.update` para recuperar apenas a fração de tempo estritamente posterior ao atraso, garantindo precisão independente do `dtMs`.
+- Testes: `npm test` (18/18 passando em `config`, `clock`, `input` e `renStateMachine`), `npm run typecheck` e `npm run build` sem erros.
+- Desempenho medido (quadros por segundo, onde): Ainda sem medição no navegador (prevista após montar a cena completa com inimigo e efeitos).
+- Arquivos principais alterados:
+  - `src/combat/posture.ts`, `src/combat/renStateMachine.ts`, `src/entities/ren.ts`
+  - `src/scenes/combatLabScene.ts`, `src/main.ts`, `tests/renStateMachine.test.ts`
+- Como testar (passo a passo para o Alex no celular):
+  - Ainda sem link publicado. Localmente: andar com analógico/teclado, testar combo de 3 toques em `Corte`/`J`, segurar 300 ms para golpe pesado, tocar `Guarda`/`K` para abrir janela de aparo ou segurar para defender, e tocar `Esquiva`/`L`; conferir o estado ao vivo no painel `DEP`.
+- Próximo passo: Tarefa 5 — Guarda inimigo (perseguição, distância, aviso claro de 600 ms, combo de 2 golpes, recuo acima de 70 de postura e renascimento após 3 s) e boneco de treino (dano por golpe + ataque falso periódico para treino de aparo com feedback "perfeito", "cedo" ou "tarde" em ms).
+
 ### 2026-12-07 — Tarefa 3: Controles de toque: analógico + 3 botões
 - O que foi feito:
   - Criado o formato único de comandos (`src/input/types.ts`) e o processador puro `src/input/commandBuffer.ts` com buffer de tolerância de `100 ms` e distinção entre toque rápido (ataque leve) e segurar `300 ms` (ataque pesado).

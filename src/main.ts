@@ -38,6 +38,7 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
     const debugPanel = new DebugPanel(uiRoot, {
       onParryPresetChange: (preset) => {
         activeParryWindowMs = COMBAT_CONFIG.parryPresets[preset];
+        labScene.setParryWindowMs(activeParryWindowMs);
       },
       onAutoRotateToggle: (enabled) => {
         viewport.setAutoRotate(enabled);
@@ -62,8 +63,11 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
 
         debugPanel.update({
           fps,
-          renState: 'IDLE',
-          renPosture: 0,
+          renState:
+            labScene.ren.fsm.state === 'ATTACK_LIGHT'
+              ? `ATTACK_LIGHT (${labScene.ren.fsm.lightComboStep})`
+              : labScene.ren.fsm.state,
+          renPosture: labScene.ren.fsm.posture.current,
           guardPosture: 0,
           parryWindowMs: activeParryWindowMs,
           paused,

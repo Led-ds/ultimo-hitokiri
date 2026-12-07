@@ -1,42 +1,27 @@
 import { COMBAT_CONFIG } from '../combat/config';
 import type { Scene } from '../core/scene';
+import { RenEntity } from '../entities/ren';
 import type { InputManager } from '../input/inputManager';
 import type { Camera2D } from '../rendering/camera';
 
-// Cena do laboratório de combate (nesta tarefa, valida o movimento e comandos unificados).
+// Cena do laboratório de combate (nesta etapa, com a máquina de estados completa de Ren).
 export class CombatLabScene implements Scene {
   private readonly input: InputManager;
-  private markerX = 360;
-  private lastActionLabel = '—';
+  readonly ren = new RenEntity(320, COMBAT_CONFIG.world.floorY);
 
   constructor(input: InputManager) {
     this.input = input;
   }
 
+  setParryWindowMs(ms: number): void {
+    this.ren.fsm.setParryWindowMs(ms);
+  }
+
   updateFixed(dtMs: number): void {
     const frame = this.input.currentFrame;
-    const dtSec = dtMs / 1000;
-
-    this.markerX += frame.moveX * COMBAT_CONFIG.ren.moveSpeedPxPerSec * dtSec;
-    this.markerX = Math.max(
-      COMBAT_CONFIG.world.leftWallX,
-      Math.min(COMBAT_CONFIG.world.rightWallX, this.markerX),
-    );
-
-    if (frame.lightAttackPressed) {
-      this.lastActionLabel = 'Corte leve';
-      this.input.consume('lightAttack');
-    } else if (frame.heavyAttackPressed) {
-      this.lastActionLabel = 'Corte pesado (300 ms)';
-      this.input.consume('heavyAttack');
-    } else if (frame.guardPressed) {
-      this.lastActionLabel = 'Aparo / Guarda';
-      this.input.consume('guard');
-    } else if (frame.dodgePressed) {
-      this.lastActionLabel = 'Esquiva';
-      this.input.consume('dodge');
-    } else if (frame.guardHeld) {
-      this.lastActionLabel = 'Defendendo';
+    const stepResult = this.ren.update(dtMs, frame);
+    for (const action of stepResult.consumedActions) {
+      this.input.consume(action);
     }
   }
 
@@ -59,14 +44,39 @@ export class CombatLabScene implements Scene {
     ctx.lineTo(world.width, world.floorY);
     ctx.stroke();
 
-    // Marcador provisório de Ren para validar entrada horizontal + ações
-    ctx.fillStyle = palette.inkDark;
-    ctx.fillRect(this.markerX - 16, world.floorY - 90, 32, 90);
+    // Silhueta provisória de Ren (substituída pelos recortes articulados sumi-e na Tarefa 7)
+    const { state, facing, attackPhase, lightComboStep } = this.ren.fsm;
+    ctx.save();
+    ctx.translate(this.ren.x, this.ren.y);
+    if (this.ren.fsm.isInvulnerable) {
+      ctx.globalAlpha = 0.45;
+    }
+    ctx.fillStyle = state === 'STAGGER' || state === 'DEAD' ? palette.danger : palette.inkDark;
+    ctx.fillRect(-16, -92, 32, 92);
+
+    // Espada / arco de golpe provisório
+    if (attackPhase === 'active') {
+      ctx.strokeStyle = palette.danger;
+      ctx.lineWidth = state === 'ATTACK_HEAVY' ? 7 : 4;
+      ctx.beginPath();
+      ctx.moveTo(facing * 12, -56);
+      ctx.lineTo(facing * (state === 'ATTACK_HEAVY' ? 112 : 96), -56);
+      ctx.stroke();
+    } else if (state === 'PARRY' || state === 'GUARD') {
+      ctx.strokeStyle = state === 'PARRY' ? palette.danger : palette.inkMid;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(facing * 24, -84);
+      ctx.lineTo(facing * 24, -22);
+      ctx.stroke();
+    }
+    ctx.restore();
 
     ctx.fillStyle = palette.inkDark;
-    ctx.font = '700 18px Georgia, serif';
+    ctx.font = '700 15px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`Último comando: ${this.lastActionLabel}`, world.width / 2, 72);
+    const comboSuffix = state === 'ATTACK_LIGHT' ? ` (${lightComboStep}/3)` : '';
+    ctx.fillText(`Ren: ${state}${comboSuffix}`, this.ren.x, this.ren.y - 108);
 
     ctx.restore();
   }
