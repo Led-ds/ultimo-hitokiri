@@ -70,3 +70,85 @@ canvas {
   inset: 0;
   pointer-events: none;
 }
+
+/* Painel de depuração discreto */
+.debug-root {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.debug-toggle {
+  min-width: 44px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--ink-dark);
+  border-radius: 6px;
+  background: rgba(232, 228, 217, 0.88);
+  color: var(--ink-dark);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+
+.debug-panel {
+  min-width: 200px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--ink-dark);
+  border-radius: 8px;
+  background: rgba(232, 228, 217, 0.94);
+  color: var(--ink-dark);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.debug-panel[hidden] {
+  display: none;
+}
+
+.debug-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.debug-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(23, 23, 23, 0.16);
+}
+
+.debug-control select {
+  font-size: 11px;
+  padding: 2px 4px;
+  background: var(--paper);
+  color: var(--ink-dark);
+  border: 1px solid var(--ink-mid);
+  border-radius: 4px;
+}
+
+.debug-action {
+  margin-top: 2px;
+  padding: 5px 8px;
+  border: 1px solid var(--ink-dark);
+  border-radius: 5px;
+  background: var(--ink-dark);
+  color: var(--paper);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
