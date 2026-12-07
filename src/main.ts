@@ -7,6 +7,7 @@ import { Camera2D } from './rendering/camera';
 import { ViewportController } from './rendering/viewport';
 import { CombatLabScene } from './scenes/combatLabScene';
 import { PoseGalleryScene } from './scenes/poseGalleryScene';
+import { VerticalSliceScene } from './scenes/verticalSliceScene';
 import { DebugPanel } from './ui/debugPanel';
 
 const appEl = document.getElementById('app');
@@ -30,16 +31,18 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
     viewport.setTouchControlsVisible(input.touch.isVisible);
 
     const scenes = new SceneManager();
+    const verticalSliceScene = new VerticalSliceScene(input, camera, uiRoot);
     const labScene = new CombatLabScene(input, camera);
     const poseGalleryScene = new PoseGalleryScene();
-    let currentSceneId = 'lab';
-    scenes.setScene(labScene);
+    let currentSceneId = 'slice';
+    scenes.setScene(verticalSliceScene);
 
     let activeParryWindowMs = COMBAT_CONFIG.parryPresets[COMBAT_CONFIG.defaultParryPreset];
     let paused = false;
 
     const debugPanel = new DebugPanel(uiRoot, {
       sceneOptions: [
+        { id: 'slice', label: 'Fatia vertical (M0.1)' },
         { id: 'lab', label: 'Laboratório M0' },
         { id: 'gallery', label: 'Galeria de Poses' },
       ],
@@ -48,13 +51,16 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
         currentSceneId = sceneId;
         if (sceneId === 'gallery') {
           scenes.setScene(poseGalleryScene);
-        } else {
+        } else if (sceneId === 'lab') {
           scenes.setScene(labScene);
+        } else {
+          scenes.setScene(verticalSliceScene);
         }
       },
       onParryPresetChange: (preset) => {
         activeParryWindowMs = COMBAT_CONFIG.parryPresets[preset];
         labScene.setParryWindowMs(activeParryWindowMs);
+        verticalSliceScene.setParryWindowMs(activeParryWindowMs);
       },
       onAutoRotateToggle: (enabled) => {
         viewport.setAutoRotate(enabled);
@@ -82,11 +88,19 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
           renState:
             currentSceneId === 'gallery'
               ? 'GALERIA'
-              : labScene.world.ren.fsm.state === 'ATTACK_LIGHT'
-                ? `ATTACK_LIGHT (${labScene.world.ren.fsm.lightComboStep})`
-                : labScene.world.ren.fsm.state,
-          renPosture: labScene.world.ren.fsm.posture.current,
-          guardPosture: labScene.world.guard.posture.current,
+              : currentSceneId === 'slice'
+                ? verticalSliceScene.debugStatusLabel
+                : labScene.world.ren.fsm.state === 'ATTACK_LIGHT'
+                  ? `ATTACK_LIGHT (${labScene.world.ren.fsm.lightComboStep})`
+                  : labScene.world.ren.fsm.state,
+          renPosture:
+            currentSceneId === 'slice'
+              ? verticalSliceScene.ren.fsm.posture.current
+              : labScene.world.ren.fsm.posture.current,
+          guardPosture:
+            currentSceneId === 'slice'
+              ? verticalSliceScene.enemyPostureForDebug
+              : labScene.world.guard.posture.current,
           parryWindowMs: activeParryWindowMs,
           paused,
         });

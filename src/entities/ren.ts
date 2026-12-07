@@ -21,23 +21,29 @@ export class RenEntity {
     this.y = floorY;
   }
 
-  update(dtMs: number, input: CombatInputFrame): RenStepResult {
+  update(
+    dtMs: number,
+    input: CombatInputFrame,
+    bounds?: { readonly minX: number; readonly maxX: number },
+    autoRespawn = true,
+  ): RenStepResult {
     const result = this.fsm.step(dtMs, input);
 
     if (this.fsm.state === 'DEAD') {
-      this.deadRespawnTimerMs += dtMs;
-      if (this.deadRespawnTimerMs >= 2200) {
-        this.respawn();
+      if (autoRespawn) {
+        this.deadRespawnTimerMs += dtMs;
+        if (this.deadRespawnTimerMs >= 2200) {
+          this.respawn();
+        }
       }
       return result;
     }
 
     this.deadRespawnTimerMs = 0;
     this.x += (result.velocityX * dtMs) / 1000;
-    this.x = Math.max(
-      COMBAT_CONFIG.world.leftWallX,
-      Math.min(COMBAT_CONFIG.world.rightWallX, this.x),
-    );
+    const minX = bounds?.minX ?? COMBAT_CONFIG.world.leftWallX;
+    const maxX = bounds?.maxX ?? COMBAT_CONFIG.world.rightWallX;
+    this.x = Math.max(minX, Math.min(maxX, this.x));
     return result;
   }
 

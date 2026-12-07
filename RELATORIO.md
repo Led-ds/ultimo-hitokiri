@@ -1,8 +1,8 @@
 # M0.1 — Fatia vertical
 
 ## Resumo
-- Avanço do M0.1: 50.0% (3 de 6 tarefas concluídas)
-- Última atualização: 2026-12-07 18:50
+- Avanço do M0.1: 66.7% (4 de 6 tarefas concluídas)
+- Última atualização: 2026-12-07 18:57
 - Link de teste: https://led-ds.github.io/ultimo-hitokiri/ (publicação do M0.1 prevista ao final da Tarefa 6)
 
 ## Tarefas
@@ -11,11 +11,25 @@
 | 1 | Fichas visuais de Ren e Sasaki | Concluída | 100% | 0,30 h |
 | 2 | Animações de Ren | Concluída | 100% | 0,30 h |
 | 3 | Cenário da ponte com chuva | Concluída | 100% | 0,40 h |
-| 4 | Chefe Sasaki com duelo de reflexo | Pendente | 0% | — |
+| 4 | Chefe Sasaki com duelo de reflexo | Concluída | 100% | 0,85 h |
 | 5 | Efeito de filme antigo e uma cartela | Pendente | 0% | — |
 | 6 | Som: chuva, tambores e impactos | Pendente | 0% | — |
 
 ## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 4: Chefe Sasaki com duelo de reflexo
+- O que foi feito:
+  - Criado `src/entities/sasaki.ts` (`SasakiEntity`) com as 3 fases exatas: vida equivalente a 14 golpes leves, postura 100 com +20 no aparo perfeito, Fase 1 (investida com aviso de `700 ms` atravessando metade da tela), Fase 2 (série de 3 cortes com `600 ms` / `350 ms` e guarda aberta de `1,2 s` após o 3º corte, alternando com investida), Fase 3 (invocação única de 2 guardas e avisos acelerados para `550 ms`), golpe final cinematográfico tirando `25%` da vida com zoom + `8` quadros de congelamento + mancha grande de tinta, e queda de joelhos com vida `0` (Sasaki não morre na luta).
+  - Criado `src/combat/reflexDuel.ts` (`ReflexDuel`, `saveSasakiChoice`, `loadSasakiChoice`): espera aleatória de `2` a `5 s`, lampejo vermelho, reação em ms exibida por `1 s`, vitória dando `50%` de postura inicial a Sasaki, largada queimada fazendo Sasaki atacar primeiro, e persistência em `localStorage` na chave `escolhas.j1_sasaki` (`poupou` / `matou`).
+  - Criada `src/scenes/verticalSliceScene.ts` (`VerticalSliceScene`) com toda a sequência da seção 2: cartela de abertura → 2 guardas na ponte (um de cada vez) → cartela intermediária → duelo de reflexo → luta de 3 fases contra Sasaki → fala final de joelhos → botões grandes *Poupar* / *Golpe final* → desfecho (*pincelada vermelha em tela preta* ou *Ren embainhando e partindo*) → cartela final com botão *Jogar de novo*.
+  - Definida a Fatia Vertical (`M0.1`) como cena padrão em `src/main.ts`, mantendo `Laboratório M0` e `Galeria de Poses` acessíveis pelo menu `DEP`.
+  - Adicionados 7 testes unitários em `tests/sasakiAndDuel.test.ts`.
+- Decisões tomadas e por quê:
+  - Adicionado parâmetro opcional `bounds` e `autoRespawn` em `RenEntity.update` e `GuardEntity.update` para suportar a ponte de `2400 px` sem alterar o comportamento do Laboratório M0 nem nenhum valor de `src/combat/config.ts`.
+  - No duelo de reflexo, o corte é capturado no instante exato em que `Corte`/`J` é pressionado (sem esperar soltar), garantindo medição fiel da reação em ms.
+- Testes: `npm test` (42/42 passando em 9 suítes), `npm run typecheck` e `npm run build` sem erros.
+- Arquivos principais alterados:
+  - `src/entities/sasaki.ts`, `src/combat/reflexDuel.ts`, `src/scenes/verticalSliceScene.ts`, `src/entities/ren.ts`, `src/entities/guard.ts`, `src/rendering/inkEffects.ts`, `src/style.css`, `src/main.ts`, `tests/sasakiAndDuel.test.ts`
+
 ### 2026-12-07 — Tarefa 3: Cenário da ponte com chuva
 - O que foi feito:
   - Criado `src/rendering/bridgeEnvironment.ts` (`BridgeEnvironment`) todo na paleta sumi-e do M0 (`#171717`, `#4B4B4B`, `#96938D`, `#E8E4D9`, `#A52B2B`).

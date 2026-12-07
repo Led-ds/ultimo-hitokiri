@@ -33,19 +33,29 @@ interface ParryRing {
 export class InkEffectsSystem {
   private readonly renTrail: TrailSample[] = [];
   private readonly guardTrail: TrailSample[] = [];
+  private readonly sasakiTrail: TrailSample[] = [];
   private readonly splatters: InkSplatter[] = [];
   private readonly rings: ParryRing[] = [];
   private seed = 42;
 
+  clear(): void {
+    this.renTrail.length = 0;
+    this.guardTrail.length = 0;
+    this.sasakiTrail.length = 0;
+    this.splatters.length = 0;
+    this.rings.length = 0;
+  }
+
   addSwordTrail(
-    owner: 'ren' | 'guard',
+    owner: 'ren' | 'guard' | 'sasaki',
     baseX: number,
     baseY: number,
     tipX: number,
     tipY: number,
     danger: boolean,
   ): void {
-    const list = owner === 'ren' ? this.renTrail : this.guardTrail;
+    const list =
+      owner === 'ren' ? this.renTrail : owner === 'sasaki' ? this.sasakiTrail : this.guardTrail;
     list.push({
       baseX,
       baseY,
@@ -95,6 +105,7 @@ export class InkEffectsSystem {
     const dtSec = dtMs / 1000;
     this.decayTrail(this.renTrail, dtMs);
     this.decayTrail(this.guardTrail, dtMs);
+    this.decayTrail(this.sasakiTrail, dtMs);
 
     for (let i = this.splatters.length - 1; i >= 0; i -= 1) {
       const s = this.splatters[i];
@@ -123,6 +134,7 @@ export class InkEffectsSystem {
   render(ctx: CanvasRenderingContext2D): void {
     this.renderTrail(ctx, this.renTrail);
     this.renderTrail(ctx, this.guardTrail);
+    this.renderTrail(ctx, this.sasakiTrail);
     this.renderSplatters(ctx);
     this.renderRings(ctx);
   }

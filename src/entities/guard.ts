@@ -102,7 +102,19 @@ export class GuardEntity {
     };
   }
 
-  update(dtMs: number, targetX: number, targetAlive: boolean): void {
+  // Limites horizontais ativos (padrão = laboratório M0; personalizável na ponte do M0.1)
+  private moveMinX: number = COMBAT_CONFIG.world.leftWallX + 80;
+  private moveMaxX: number = COMBAT_CONFIG.world.rightWallX;
+
+  update(
+    dtMs: number,
+    targetX: number,
+    targetAlive: boolean,
+    bounds?: { readonly minX: number; readonly maxX: number },
+    autoRespawn = true,
+  ): void {
+    this.moveMinX = bounds?.minX ?? COMBAT_CONFIG.world.leftWallX + 80;
+    this.moveMaxX = bounds?.maxX ?? COMBAT_CONFIG.world.rightWallX;
     this.stateElapsedMs += dtMs;
 
     if (this.attackCooldownMs > 0) {
@@ -110,7 +122,7 @@ export class GuardEntity {
     }
 
     if (this.state === 'DEAD') {
-      if (this.stateElapsedMs >= COMBAT_CONFIG.guard.respawnDelayMs) {
+      if (autoRespawn && this.stateElapsedMs >= COMBAT_CONFIG.guard.respawnDelayMs) {
         this.respawn();
       }
       return;
@@ -377,10 +389,7 @@ export class GuardEntity {
 
   private moveHorizontal(velocityPxPerSec: number, dtMs: number): void {
     this.x += (velocityPxPerSec * dtMs) / 1000;
-    this.x = Math.max(
-      COMBAT_CONFIG.world.leftWallX + 80,
-      Math.min(COMBAT_CONFIG.world.rightWallX, this.x),
-    );
+    this.x = Math.max(this.moveMinX, Math.min(this.moveMaxX, this.x));
   }
 
   private enterState(next: GuardState): void {
