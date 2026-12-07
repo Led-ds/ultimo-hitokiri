@@ -1,8 +1,8 @@
 # M0.1 — Fatia vertical
 
 ## Resumo
-- Avanço do M0.1: 33.3% (2 de 6 tarefas concluídas)
-- Última atualização: 2026-12-07 18:48
+- Avanço do M0.1: 50.0% (3 de 6 tarefas concluídas)
+- Última atualização: 2026-12-07 18:50
 - Link de teste: https://led-ds.github.io/ultimo-hitokiri/ (publicação do M0.1 prevista ao final da Tarefa 6)
 
 ## Tarefas
@@ -10,12 +10,23 @@
 | --- | --- | --- | --- | --- |
 | 1 | Fichas visuais de Ren e Sasaki | Concluída | 100% | 0,30 h |
 | 2 | Animações de Ren | Concluída | 100% | 0,30 h |
-| 3 | Cenário da ponte com chuva | Pendente | 0% | — |
+| 3 | Cenário da ponte com chuva | Concluída | 100% | 0,40 h |
 | 4 | Chefe Sasaki com duelo de reflexo | Pendente | 0% | — |
 | 5 | Efeito de filme antigo e uma cartela | Pendente | 0% | — |
 | 6 | Som: chuva, tambores e impactos | Pendente | 0% | — |
 
 ## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 3: Cenário da ponte com chuva
+- O que foi feito:
+  - Criado `src/rendering/bridgeEnvironment.ts` (`BridgeEnvironment`) todo na paleta sumi-e do M0 (`#171717`, `#4B4B4B`, `#96938D`, `#E8E4D9`, `#A52B2B`).
+  - Implementada ponte de madeira em arco (`BRIDGE_WORLD_WIDTH = 2400 px`, `getBridgeSurfaceY(x)` com arco simétrico de `24 px`), pilares mergulhando no rio, guarda-corpo com postes *giboshi*, lanternas (*chōchin*) com halo suave e balanço ao vento.
+  - Implementado rio com reflexos horizontais oscilantes da lua e das lanternas, montanhas e duas camadas de telhados tradicionais (*machiya* / pagodes) com paralaxe em velocidades diferentes (`0.16`, `0.30` e `0.52`).
+  - Implementada chuva inclinada em duas camadas com respingos na madeira da ponte e suporte a modo reduzido (`setReducedEffects`) para proteção de 60 fps.
+  - Adicionados testes unitários em `tests/bridgeEnvironment.test.ts`.
+- Testes: `npm test` (35/35 passando em 8 suítes), `npm run typecheck` e `npm run build` sem erros.
+- Arquivos principais alterados:
+  - `src/rendering/bridgeEnvironment.ts`, `tests/bridgeEnvironment.test.ts`
+
 ### 2026-12-07 — Tarefa 2: Animações de Ren
 - O que foi feito:
   - Criado `src/rendering/characterAnimator.ts` com interpolação por curvas (*easeOutCubic*, *easeOutQuint*, *easeInOutQuad*) sincronizada aos tempos exatos de `src/combat/config.ts` (`startupMs`, `activeMs`, `recoveryMs`, `dodgeDurationMs`, `staggerDurationMs`) sem alterar nenhum valor de combate.
