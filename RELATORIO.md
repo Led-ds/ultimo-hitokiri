@@ -1,9 +1,9 @@
 # Relatório do laboratório de combate (M0)
 
 ## Resumo
-- Avanço do M0: 75%  (média das 8 tarefas pelo % de cada uma)
-- Última atualização: 2026-12-07 15:11
-- Link de teste: (ainda não publicado — previsto para a Tarefa 8)
+- Avanço do M0: 87.5%  (média das 8 tarefas pelo % de cada uma)
+- Última atualização: 2026-12-07 15:15
+- Link de teste: (em preparação na Tarefa 8)
 
 ## Tarefas
 | # | Tarefa | Status | % concluído | Horas gastas (estimativa) |
@@ -14,10 +14,31 @@
 | 4 | Máquina de estados de Ren | Concluída | 100% | 0,65 h |
 | 5 | Guarda inimigo com aviso de ataque + boneco de treino | Concluída | 100% | 0,70 h |
 | 6 | Postura, congelamento no impacto e tremor | Concluída | 100% | 0,60 h |
-| 7 | Teste de visual sumi-e com Ren e o guarda | A fazer | 0% | — |
+| 7 | Teste de visual sumi-e com Ren e o guarda | Concluída | 100% | 0,80 h |
 | 8 | Publicar o link de teste do laboratório | A fazer | 0% | — |
 
 ## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 7: Teste de visual sumi-e com Ren e o guarda
+- O que foi feito:
+  - Criado `src/rendering/sumieCharacter.ts` com recortes articulados desenhados em código (cabeça, tronco, braços, katana e pernas) em silhueta preta de alto contraste (`#171717` / `#4B4B4B`), animados por poses-chave interpoladas (`lerpPose`).
+  - Diferenciação clara por silhueta: Ren esguio com coque e fita esvoaçante; Guarda mais largo com chapéu cônico *jingasa*. A pose de aviso de ataque do Guarda (`TELEGRAPH`, 600 ms) ergue a espada bem alto atrás da cabeça com tronco aberto, legível só pela silhueta, somada ao brilho vermelho (`#A52B2B`) na ponta da lâmina.
+  - Criado `src/rendering/inkEffects.ts` com rastro de espada em pincelada acompanhando a ponta da lâmina (tinta preta no leve, vermelho `#A52B2B` no pesado e nos golpes inimigos), manchas/respingos de tinta no impacto e anel de impacto no aparo/quebra de guarda.
+  - Criado `src/rendering/environment.ts` com fundo em papel claro (`#E8E4D9`) com fibras sutis e montanhas/shoji em aguada pré-renderizados em canvas auxiliar (cache estático para não pesar por quadro), chão de tábuas de madeira, boneco de treino estilo *makiwara* com braço articulado e chuva leve apenas visual (55 traços inclinados).
+  - Integrado tudo na `CombatLabScene` e registrada avaliação do visual abaixo.
+- Decisões tomadas e por quê:
+  - Pré-renderizar o papel + montanhas + madeira em um `HTMLCanvasElement` fora da tela (`bgCache`) reduz o custo do fundo a um único `drawImage` por quadro, protegendo os 60 fps em celulares intermediários.
+  - Limitar os respingos de tinta a um máximo de 90 partículas ativas e o rastro da espada a 14 amostras evita picos de coleta de lixo (GC).
+- Problemas encontrados:
+  - Não foi possível conectar ao Chrome local via DevTools remoto neste ambiente (`DevToolsActivePort` ausente), portanto a leitura real de FPS no navegador fica pendente de conferência direta pelo Alex no painel `DEP`.
+- Testes: `npm test` (28/28 passando em 6 arquivos), `npm run typecheck` e `npm run build` (bundle JS total de 59,53 kB / 16,11 kB gzip) sem erros.
+- Desempenho medido (quadros por segundo, onde): Não foi possível medir em navegador real neste ambiente (Chrome DevTools remoto indisponível); o orçamento de desenho foi mantido leve (fundo em cache, 55 gotas de chuva, <= 90 partículas de tinta, DPR limitado a 2) e o FPS ao vivo pode ser conferido no botão `DEP`.
+- Arquivos principais alterados:
+  - `src/rendering/sumieCharacter.ts`, `src/rendering/inkEffects.ts`, `src/rendering/environment.ts`
+  - `src/scenes/combatLabScene.ts`
+- Como testar (passo a passo para o Alex no celular):
+  - Abrir o link (a ser publicado na Tarefa 8) ou rodar `npm run dev` localmente; observar a silhueta de Ren vs Guarda (chapéu *jingasa* e espada erguida no aviso de 600 ms), os rastros de pincelada nos golpes, os respingos de tinta no impacto e abrir o botão `DEP` para conferir o FPS em tempo real.
+- Próximo passo: Tarefa 8 — Configurar workflow do GitHub Actions para GitHub Pages, publicar o link de teste (ou preparar tudo e registrar pendência caso o repositório remoto ainda não exista) e finalizar a seção "Entrega do M0".
+
 ### 2026-12-07 — Tarefa 6: Postura, congelamento no impacto e tremor
 - O que foi feito:
   - Criado `src/combat/combatWorld.ts` (`CombatWorld`), concentrando toda a resolução de combate (Ren, Guarda, Boneco, postura, golpe final e `hitstopFramesRemaining`) sem qualquer dependência de Canvas/DOM.
@@ -146,4 +167,8 @@
 - Nenhuma até o momento.
 
 ## Avaliação do visual (tarefa 7)
-- (A ser preenchida ao concluir a Tarefa 7.)
+- **Desenho por código serve?** **Sim para prototipagem rápida, testes de combate (M0/M1) e até um MVP estilizado minimalista**, mas **com limitações claras para o jogo final** se a ambição for riqueza de vestes, expressividade dramática e chefes memoráveis.
+- **Por quê:**
+  - *Pontos fortes do desenho por código*: zero peso de download (bundle total ~16 kB gzip), nitidez perfeita em qualquer resolução/DPR, iteração instantânea nos tempos de pose (ajustar `startupMs` ou ângulo de aviso leva segundos), e leitura de silhueta muito limpa para o combate (o *jingasa* do Guarda e a espada erguida no aviso de 600 ms se destacam bem no fundo papel `#E8E4D9`).
+  - *Limitações*: recortes geométricos simples transmitem bem ritmo e distância, mas carecem de textura orgânica de pincel seco (*kasure*), dobras naturais de tecido no *haori/hakama* e peso anatômico nos golpes mais dramáticos (especialmente golpe final e chefes).
+- **Recomendação:** Manter recortes articulados por código (ou evoluir para um rig 2D simples com partes desenhadas em estilo pincelada/SVG/PNG) até fechar o equilíbrio de combate com os 5 testadores; para a fase de produção visual (M2+), migrar os personagens principais e chefes para **sprites desenhados em estilo sumi-e** (ou recortes rasterizados de alta resolução com pincelada real), mantendo rastro de espada, respingos de tinta e chuva gerados por código.

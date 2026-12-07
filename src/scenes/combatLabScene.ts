@@ -3,6 +3,13 @@ import { CombatWorld, type CombatEvent } from '../combat/combatWorld';
 import type { Scene } from '../core/scene';
 import type { InputManager } from '../input/inputManager';
 import type { Camera2D } from '../rendering/camera';
+import { SumieEnvironment } from '../rendering/environment';
+import { InkEffectsSystem } from '../rendering/inkEffects';
+import {
+  drawSumieCharacter,
+  sampleGuardPose,
+  sampleRenPose,
+} from '../rendering/sumieCharacter';
 
 interface FloatingCallout {
   text: string;
@@ -12,13 +19,17 @@ interface FloatingCallout {
   danger: boolean;
 }
 
-// Cena do laboratório de combate: integra CombatWorld, tremor de câmera, HUD mínimo e avisos.
+// Cena do laboratório de combate com visual sumi-e completo:
+// recortes articulados interpolados, rastro em pincelada, manchas de tinta, piso de madeira e chuva leve.
 export class CombatLabScene implements Scene {
   private readonly input: InputManager;
   private readonly camera: Camera2D;
   readonly world = new CombatWorld();
 
+  private readonly environment = new SumieEnvironment();
+  private readonly inkFx = new InkEffectsSystem();
   private readonly callouts: FloatingCallout[] = [];
+  private visualTimeMs = 0;
 
   constructor(input: InputManager, camera: Camera2D) {
     this.input = input;
@@ -41,7 +52,13 @@ export class CombatLabScene implements Scene {
       this.handleCombatEvent(ev);
     }
 
-    // Atualiza avisos flutuantes mesmo durante hitstop curto para fluidez visual
+    if (!result.frozenByHitstop) {
+      this.visualTimeMs += dtMs;
+      this.environment.update(dtMs);
+    }
+
+    this.inkFx.update(dtMs);
+
     for (let i = this.callouts.length - 1; i >= 0; i -= 1) {
       const c = this.callouts[i];
       if (!c) continue;
@@ -52,7 +69,6 @@ export class CombatLabScene implements Scene {
       }
     }
 
-    // Câmera acompanha ponto focal entre Ren e o Guarda (ou Ren perto do boneco)
     const focusX =
       this.world.guard.state !== 'DEAD' && Math.abs(this.world.ren.x - this.world.guard.x) < 380
         ? (this.world.ren.x + this.world.guard.x) * 0.5
@@ -61,37 +77,123 @@ export class CombatLabScene implements Scene {
   }
 
   render(ctx: CanvasRenderingContext2D, camera: Camera2D): void {
-    const { palette, world } = COMBAT_CONFIG;
+    const { palette } = COMBAT_CONFIG;
 
     ctx.save();
     ctx.fillStyle = palette.paper;
     ctx.fillRect(0, 0, camera.viewWidth, camera.viewHeight);
     ctx.translate(-camera.x + camera.offsetX, -camera.y + camera.offsetY);
 
-    // Chão
-    ctx.fillStyle = palette.inkLight;
-    ctx.fillRect(0, world.floorY, world.width, world.height + camera.bottomPad - world.floorY);
-    ctx.strokeStyle = palette.inkDark;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(0, world.floorY);
-    ctx.lineTo(world.width, world.floorY);
-    ctx.stroke();
+    // 1. Cenário sumi-e (papel + montanhas + madeira)
+    this.environment.renderBackground(ctx, camera);
 
-    this.renderDummyPlaceholder(ctx);
-    this.renderRenPlaceholder(ctx);
-    this.renderGuardPlaceholder(ctx);
+    // 2. Boneco de treino
+    this.environment.renderTrainingDummy(ctx, this.world.dummy);
+
+    // 3. Guarda inimigo (recorte articulado + rastro)
+    const guard = this.world.guard;
+    if (guard.state !== 'DEAD') {
+      const guardPose = sampleGuardPose(guard, this.visualTimeMs);
+      const guardSword = drawSumieCharacter(ctx, {
+        x: guard.x,
+        y: guard.y,
+        facing: guard.facing,
+        pose: guardPose,
+        kind: 'guard',
+        highlightDanger: guard.state === 'STUNNED',
+        telegraphGlint: guard.state === 'TELEGRAPH' ? guard.telegraphProgress : 0,
+      });
+
+      if (guard.state === 'ATTACK_ACTIVE') {
+        this.inkFx.addSwordTrail(
+          'guard',
+          guardSword.baseX,
+          guardSword.baseY,
+          guardSword.tipX,
+          guardSword.tipY,
+          true,
+        );
+      }
+    } else {
+      ctx.fillStyle = palette.inkMid;
+      ctx.font = '700 13px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        `Guarda retorna em ${(guard.respawnRemainingMs / 1000).toFixed(1)} s`,
+        guard.x,
+        guard.y - 36,
+      );
+    }
+
+    // 4. Ren (recorte articulado + rastro de pincelada)
+    const ren = this.world.ren;
+    const renPose = sampleRenPose(ren, this.visualTimeMs);
+    const renSword = drawSumieCharacter(ctx, {
+      x: ren.x,
+      y: ren.y,
+      facing: ren.fsm.facing,
+      pose: renPose,
+      kind: 'ren',
+      alpha: ren.fsm.isInvulnerable ? 0.48 : 1,
+      highlightDanger: ren.fsm.state === 'STAGGER' || ren.fsm.state === 'DEAD',
+      parryGlow: ren.fsm.state === 'PARRY',
+    });
+
+    if (ren.fsm.attackPhase === 'active') {
+      this.inkFx.addSwordTrail(
+        'ren',
+        renSword.baseX,
+        renSword.baseY,
+        renSword.tipX,
+        renSword.tipY,
+        ren.fsm.state === 'ATTACK_HEAVY',
+      );
+    }
+
+    // 5. Efeitos de tinta (rastros, respingos e anéis de impacto)
+    this.inkFx.render(ctx);
+
+    // 6. Chuva leve visual
+    this.environment.renderRain(ctx);
+
+    // 7. Avisos flutuantes
     this.renderCallouts(ctx);
 
     ctx.restore();
 
-    // HUD mínimo fixo na tela (corações de Ren + barras de postura)
+    // 8. HUD mínimo (corações + barras de postura)
     this.renderHud(ctx, camera);
   }
 
   private handleCombatEvent(ev: CombatEvent): void {
     if (ev.shakeMagnitudePx > 0 && ev.shakeDurationMs > 0) {
       this.camera.triggerShake(ev.shakeMagnitudePx, ev.shakeDurationMs);
+    }
+
+    switch (ev.kind) {
+      case 'light_hit':
+      case 'dummy_hit':
+        this.inkFx.spawnInkBurst(ev.x, ev.y, 10, false);
+        break;
+      case 'heavy_hit':
+      case 'guard_broken':
+      case 'finisher':
+        this.inkFx.spawnInkBurst(ev.x, ev.y, 20, true);
+        this.inkFx.spawnImpactRing(ev.x, ev.y, true);
+        break;
+      case 'parry_perfect':
+        this.inkFx.spawnInkBurst(ev.x, ev.y, 14, true);
+        this.inkFx.spawnImpactRing(ev.x, ev.y, true);
+        break;
+      case 'guarded_hit':
+        this.inkFx.spawnInkBurst(ev.x, ev.y, 6, false);
+        this.inkFx.spawnImpactRing(ev.x, ev.y, false);
+        break;
+      case 'ren_damaged':
+        this.inkFx.spawnInkBurst(ev.x, ev.y, 14, true);
+        break;
+      default:
+        break;
     }
 
     if (ev.label) {
@@ -130,7 +232,6 @@ export class CombatLabScene implements Scene {
 
     ctx.save();
 
-    // --- Ren (canto superior esquerdo): 5 corações + barra de postura ---
     const leftX = 20;
     const topY = 18;
     ctx.fillStyle = palette.inkDark;
@@ -138,16 +239,13 @@ export class CombatLabScene implements Scene {
     ctx.textAlign = 'left';
     ctx.fillText('REN', leftX, topY + 10);
 
-    // 5 corações desenhados em vetor simples (suporta frações de defesa)
     for (let i = 0; i < COMBAT_CONFIG.ren.maxHealth; i += 1) {
       const fill = Math.max(0, Math.min(1, ren.fsm.health - i));
       this.drawHeart(ctx, leftX + 44 + i * 20, topY + 6, 7, fill);
     }
 
-    // Barra de postura de Ren
     this.drawPostureBar(ctx, leftX, topY + 20, 146, 8, ren.fsm.posture.ratio, 'Postura');
 
-    // --- Guarda (centro superior): vida + barra de postura ---
     const centerX = camera.viewWidth * 0.5;
     if (guard.state !== 'DEAD') {
       const barW = 190;
@@ -161,14 +259,24 @@ export class CombatLabScene implements Scene {
         topY + 10,
       );
 
-      // Vida do guarda
       ctx.fillStyle = 'rgba(23, 23, 23, 0.18)';
       ctx.fillRect(gx, topY + 15, barW, 6);
       ctx.fillStyle = palette.inkDark;
       ctx.fillRect(gx, topY + 15, barW * (guard.health / COMBAT_CONFIG.guard.maxHealth), 6);
 
-      // Postura do guarda
       this.drawPostureBar(ctx, gx, topY + 25, barW, 8, guard.posture.ratio, '');
+    }
+
+    // Dica discreta de controles no computador (some quando controles de toque estão ativos)
+    if (!this.input.touch.isVisible) {
+      ctx.fillStyle = palette.inkMid;
+      ctx.font = '600 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'A/D ou ←/→: andar · J: corte (segure: pesado) · K: aparo/guarda · L: esquiva',
+        centerX,
+        camera.viewHeight - 14,
+      );
     }
 
     ctx.restore();
@@ -233,122 +341,5 @@ export class CombatLabScene implements Scene {
       ctx.textAlign = 'left';
       ctx.fillText(label, x, y + height + 11);
     }
-  }
-
-  private renderDummyPlaceholder(ctx: CanvasRenderingContext2D): void {
-    const { palette } = COMBAT_CONFIG;
-    const dummy = this.world.dummy;
-    const shakeX = dummy.hitShakeMs > 0 ? Math.sin(dummy.hitShakeMs * 0.25) * 4 : 0;
-
-    ctx.save();
-    ctx.translate(dummy.x + shakeX, dummy.y);
-
-    ctx.fillStyle = palette.inkMid;
-    ctx.fillRect(-10, -86, 20, 86);
-    ctx.fillRect(-26, -68, 52, 12);
-    ctx.beginPath();
-    ctx.arc(0, -96, 12, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (dummy.phase === 'TELEGRAPH') {
-      ctx.strokeStyle = palette.danger;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(28, -64, 10 + dummy.telegraphProgress * 12, 0, Math.PI * 2);
-      ctx.stroke();
-    } else if (dummy.phase === 'FAKE_IMPACT') {
-      ctx.strokeStyle = palette.danger;
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(10, -60);
-      ctx.lineTo(86, -60);
-      ctx.stroke();
-    }
-
-    ctx.fillStyle = palette.inkMid;
-    ctx.font = '700 12px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('Boneco', 0, -116);
-
-    if (dummy.lastDamagePopup) {
-      ctx.fillStyle = palette.danger;
-      ctx.font = '800 14px system-ui, sans-serif';
-      ctx.fillText(dummy.lastDamagePopup.label, 0, -134);
-    }
-
-    if (dummy.lastParryFeedback) {
-      const fb = dummy.lastParryFeedback;
-      ctx.fillStyle = fb.grade === 'perfeito' ? palette.inkDark : palette.danger;
-      ctx.font = '800 14px system-ui, sans-serif';
-      ctx.fillText(fb.label, 0, -154);
-    }
-
-    ctx.restore();
-  }
-
-  private renderRenPlaceholder(ctx: CanvasRenderingContext2D): void {
-    const { palette } = COMBAT_CONFIG;
-    const ren = this.world.ren;
-    const { state, facing, attackPhase } = ren.fsm;
-    ctx.save();
-    ctx.translate(ren.x, ren.y);
-    if (ren.fsm.isInvulnerable) ctx.globalAlpha = 0.45;
-    ctx.fillStyle = state === 'STAGGER' || state === 'DEAD' ? palette.danger : palette.inkDark;
-    ctx.fillRect(-16, -92, 32, 92);
-
-    if (attackPhase === 'active') {
-      ctx.strokeStyle = palette.danger;
-      ctx.lineWidth = state === 'ATTACK_HEAVY' ? 7 : 4;
-      ctx.beginPath();
-      ctx.moveTo(facing * 12, -56);
-      ctx.lineTo(facing * (state === 'ATTACK_HEAVY' ? 112 : 96), -56);
-      ctx.stroke();
-    } else if (state === 'PARRY' || state === 'GUARD') {
-      ctx.strokeStyle = state === 'PARRY' ? palette.danger : palette.inkMid;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(facing * 24, -84);
-      ctx.lineTo(facing * 24, -22);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  private renderGuardPlaceholder(ctx: CanvasRenderingContext2D): void {
-    const { palette } = COMBAT_CONFIG;
-    const guard = this.world.guard;
-    if (guard.state === 'DEAD') {
-      ctx.fillStyle = palette.inkMid;
-      ctx.font = '700 13px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(
-        `Guarda retorna em ${(guard.respawnRemainingMs / 1000).toFixed(1)} s`,
-        guard.x,
-        guard.y - 36,
-      );
-      return;
-    }
-
-    ctx.save();
-    ctx.translate(guard.x, guard.y);
-    ctx.fillStyle = guard.state === 'STUNNED' ? palette.danger : palette.inkDark;
-    ctx.fillRect(-18, -96, 36, 96);
-
-    if (guard.state === 'TELEGRAPH') {
-      ctx.strokeStyle = palette.danger;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(0, -112, 8 + guard.telegraphProgress * 10, 0, Math.PI * 2);
-      ctx.stroke();
-    } else if (guard.state === 'ATTACK_ACTIVE') {
-      ctx.strokeStyle = palette.danger;
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(guard.facing * 14, -58);
-      ctx.lineTo(guard.facing * COMBAT_CONFIG.guard.attackRangePx, -58);
-      ctx.stroke();
-    }
-
-    ctx.restore();
   }
 }
