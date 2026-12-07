@@ -1,11 +1,13 @@
 import { InputProcessor, mergeRawInputs } from './commandBuffer';
 import { KeyboardInput } from './keyboardInput';
+import { MouseInput, type InputContextMode } from './pcControls';
 import { TouchControls, type TouchControlsOptions } from './touchControls';
 import type { BufferedAction, CombatInputFrame } from './types';
 
-// Fachada única de entrada: combina teclado e toque no mesmo CombatInputFrame.
+// Fachada única de entrada: combina teclado, mouse (sobre o canvas) e toque no mesmo CombatInputFrame.
 export class InputManager {
   readonly keyboard: KeyboardInput;
+  readonly mouse: MouseInput;
   readonly touch: TouchControls;
   readonly processor: InputProcessor;
 
@@ -19,8 +21,13 @@ export class InputManager {
     attackHoldProgress: 0,
   };
 
-  constructor(uiRoot: HTMLElement, touchOptions: TouchControlsOptions) {
+  constructor(
+    uiRoot: HTMLElement,
+    touchOptions: TouchControlsOptions,
+    mouseTargetEl: HTMLElement | null = null,
+  ) {
     this.keyboard = new KeyboardInput();
+    this.mouse = new MouseInput(mouseTargetEl);
     this.touch = new TouchControls(uiRoot, touchOptions);
     this.processor = new InputProcessor();
   }
@@ -29,17 +36,25 @@ export class InputManager {
     return this.lastFrame;
   }
 
+  setContext(context: InputContextMode): void {
+    this.keyboard.setContext(context);
+    this.mouse.setEnabled(context === 'combat');
+  }
+
   attach(): void {
     this.keyboard.attach();
+    this.mouse.attach();
   }
 
   detach(): void {
     this.keyboard.detach();
+    this.mouse.detach();
     this.touch.destroy();
   }
 
   step(dtMs: number): CombatInputFrame {
-    const merged = mergeRawInputs(this.keyboard.readState(), this.touch.readState());
+    const kbAndMouse = mergeRawInputs(this.keyboard.readState(), this.mouse.readState());
+    const merged = mergeRawInputs(kbAndMouse, this.touch.readState());
     this.lastFrame = this.processor.step(dtMs, merged);
     this.touch.setAttackChargeProgress(this.lastFrame.attackHoldProgress);
     return this.lastFrame;

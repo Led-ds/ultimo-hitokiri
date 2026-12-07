@@ -10,6 +10,7 @@ import { GuardEntity } from '../entities/guard';
 import { RenEntity } from '../entities/ren';
 import { SASAKI_CONFIG, SasakiEntity, type SasakiPhase } from '../entities/sasaki';
 import type { InputManager } from '../input/inputManager';
+import { isConfirmKey } from '../input/pcControls';
 import {
   BRIDGE_WORLD_WIDTH,
   BridgeEnvironment,
@@ -112,7 +113,7 @@ export class VerticalSliceScene implements Scene {
   private readonly replayDurationText: HTMLParagraphElement;
 
   private onKeyAdvance = (e: KeyboardEvent): void => {
-    if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyJ') {
+    if (isConfirmKey(e.code) || e.code === 'KeyJ') {
       this.tryAdvanceInteractiveStage();
     }
   };
@@ -216,6 +217,7 @@ export class VerticalSliceScene implements Scene {
     if (this.overlayEl.parentElement) {
       this.overlayEl.parentElement.removeChild(this.overlayEl);
     }
+    this.input.setContext('combat');
     this.camera.setWorldWidth(COMBAT_CONFIG.world.width);
     this.camera.setZoomTarget(1, 0);
   }
@@ -315,6 +317,11 @@ export class VerticalSliceScene implements Scene {
     this.choiceBox.hidden = next !== 'CHOICE';
     this.replayBox.hidden = true;
     this.duelCutWasDown = false;
+
+    // Contexto de entrada: Espaço = esquiva durante o combate; Espaço/Enter = confirmar nas cartelas/menus
+    const isCombatStage =
+      next === 'BRIDGE_GUARDS' || next === 'REFLEX_DUEL' || next === 'BOSS_FIGHT';
+    this.input.setContext(isCombatStage ? 'combat' : 'menu_or_card');
 
     switch (next) {
       case 'CARD_OPENING':

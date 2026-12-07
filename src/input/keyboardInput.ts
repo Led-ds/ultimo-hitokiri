@@ -1,8 +1,14 @@
+import { mapKeyboardCodesToRaw, type InputContextMode } from './pcControls';
 import type { RawInputState } from './types';
 
-// Leitura de teclado: ← → / A D para andar, J Corte, K Guarda, L Esquiva.
+// Leitura de teclado: ← → / A D para andar, J Corte, K Guarda/Aparo, L / Espaço / Shift Esquiva.
 export class KeyboardInput {
   private readonly pressedCodes = new Set<string>();
+  private context: InputContextMode = 'combat';
+
+  setContext(context: InputContextMode): void {
+    this.context = context;
+  }
 
   attach(): void {
     window.addEventListener('keydown', this.onKeyDown);
@@ -18,16 +24,7 @@ export class KeyboardInput {
   }
 
   readState(): RawInputState {
-    const left = this.pressedCodes.has('ArrowLeft') || this.pressedCodes.has('KeyA');
-    const right = this.pressedCodes.has('ArrowRight') || this.pressedCodes.has('KeyD');
-    const moveX = (right ? 1 : 0) - (left ? 1 : 0);
-
-    return {
-      moveX,
-      attackHeld: this.pressedCodes.has('KeyJ'),
-      guardHeld: this.pressedCodes.has('KeyK'),
-      dodgeHeld: this.pressedCodes.has('KeyL'),
-    };
+    return mapKeyboardCodesToRaw(this.pressedCodes, this.context);
   }
 
   private readonly onKeyDown = (e: KeyboardEvent): void => {
@@ -41,9 +38,14 @@ export class KeyboardInput {
       e.code === 'KeyD' ||
       e.code === 'KeyJ' ||
       e.code === 'KeyK' ||
-      e.code === 'KeyL'
+      e.code === 'KeyL' ||
+      e.code === 'Space' ||
+      e.code === 'ShiftLeft' ||
+      e.code === 'ShiftRight'
     ) {
-      e.preventDefault();
+      if (e.code !== 'Space' || this.context === 'combat') {
+        e.preventDefault();
+      }
       this.pressedCodes.add(e.code);
     }
   };

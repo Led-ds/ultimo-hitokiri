@@ -4,6 +4,7 @@ import { COMBAT_CONFIG } from './combat/config';
 import { GameLoop } from './core/gameLoop';
 import { SceneManager } from './core/scene';
 import { InputManager } from './input/inputManager';
+import { isPauseToggleKey } from './input/pcControls';
 import { Camera2D } from './rendering/camera';
 import { FilmGrainOverlay } from './rendering/filmGrainOverlay';
 import { ViewportController } from './rendering/viewport';
@@ -25,11 +26,22 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
     const viewport = new ViewportController(appEl, rotEl, stageEl, canvas, camera);
     viewport.attach();
 
-    const input = new InputManager(uiRoot, {
-      toLocalDelta: (dx, dy) => viewport.toLocalDelta(dx, dy),
-      onVisibilityChange: (visible) => viewport.setTouchControlsVisible(visible),
-    });
+    const input = new InputManager(
+      uiRoot,
+      {
+        toLocalDelta: (dx, dy) => viewport.toLocalDelta(dx, dy),
+        onVisibilityChange: (visible) => viewport.setTouchControlsVisible(visible),
+      },
+      canvas,
+    );
     input.attach();
+
+    // No computador (pointer: fine), esconde controles de toque e mostra dica discreta de teclas
+    const isFinePointer =
+      typeof window.matchMedia === 'function' && window.matchMedia('(pointer: fine)').matches;
+    if (isFinePointer && input.touch.isVisible) {
+      input.touch.setVisible(false);
+    }
     viewport.setTouchControlsVisible(input.touch.isVisible);
 
     const scenes = new SceneManager();
@@ -73,7 +85,49 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
     uiRoot.appendChild(soundBtn);
 
     let activeParryWindowMs = COMBAT_CONFIG.parryPresets[COMBAT_CONFIG.defaultParryPreset];
-    let paused = false;
+    let visibilityPaused = false;
+    let userPaused = false;
+    let pcHintRemainingMs = isFinePointer ? 8000 : 0;
+
+    // Dica discreta de teclas no canto no PC (8 s no começo e durante a pausa)
+    const pcHintEl = document.createElement('div');
+    pcHintEl.className = 'pc-keys-hint';
+    pcHintEl.textContent =
+      'A/D ou ←/→: andar · Esq/J: ataque (segurar: pesado) · Dir/K: aparo/defesa · Espaço/Shift/L: esquiva · Esc/P: pausa';
+    pcHintEl.hidden = !isFinePointer || input.touch.isVisible;
+    uiRoot.appendChild(pcHintEl);
+
+    // Overlay de pausa (Esc ou P)
+    const pauseOverlay = document.createElement('div');
+    pauseOverlay.className = 'pause-overlay';
+    pauseOverlay.hidden = true;
+    const pauseTitle = document.createElement('h2');
+    pauseTitle.className = 'pause-title';
+    pauseTitle.textContent = 'PAUSADO';
+    const resumeBtn = document.createElement('button');
+    resumeBtn.type = 'button';
+    resumeBtn.className = 'story-btn';
+    resumeBtn.textContent = 'Continuar (Esc / P)';
+    pauseOverlay.append(pauseTitle, resumeBtn);
+    uiRoot.appendChild(pauseOverlay);
+
+    const setUserPaused = (next: boolean): void => {
+      userPaused = next;
+      pauseOverlay.hidden = !userPaused;
+      soundEngine.setPagePaused(visibilityPaused || userPaused);
+      if (isFinePointer && !input.touch.isVisible) {
+        pcHintEl.hidden = !userPaused && pcHintRemainingMs <= 0;
+      }
+    };
+
+    resumeBtn.addEventListener('click', () => setUserPaused(false));
+    window.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+      if (isPauseToggleKey(e.code)) {
+        e.preventDefault();
+        setUserPaused(!userPaused);
+      }
+    });
 
     const debugPanel = new DebugPanel(uiRoot, {
       sceneOptions: [
@@ -111,6 +165,14 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
 
     const loop = new GameLoop({
       onFixedUpdate: (dtMs) => {
+        if (isFinePointer && pcHintRemainingMs > 0 && !userPaused) {
+          pcHintRemainingMs = Math.max(0, pcHintRemainingMs - dtMs);
+          if (pcHintRemainingMs <= 0 && !userPaused) {
+            pcHintEl.hidden = true;
+          }
+        }
+        if (userPaused) return;
+
         input.step(dtMs);
         scenes.updateFixed(dtMs);
         camera.updateEffects(dtMs);
@@ -149,12 +211,12 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
               ? verticalSliceScene.enemyPostureForDebug
               : labScene.world.guard.posture.current,
           parryWindowMs: activeParryWindowMs,
-          paused,
+          paused: visibilityPaused || userPaused,
         });
       },
       onVisibilityPauseChange: (isPaused) => {
-        paused = isPaused;
-        soundEngine.setPagePaused(isPaused);
+        visibilityPaused = isPaused;
+        soundEngine.setPagePaused(visibilityPaused || userPaused);
       },
     });
 

@@ -1,17 +1,28 @@
 # M0.2 — Visual de Ren e controles de PC
 
 ## Resumo
-- Avanço: 50% (1 de 2 tarefas concluídas)
-- Última atualização: 2026-12-07 19:37
+- Avanço: 100% (2 de 2 tarefas concluídas)
+- Última atualização: 2026-12-07 19:40
 - Link de teste: https://led-ds.github.io/ultimo-hitokiri/ (Galeria de Poses direta: https://led-ds.github.io/ultimo-hitokiri/?stage=gallery)
 
 ## Tarefas
 | # | Tarefa | Status | % concluído | Horas gastas (estimativa) |
 | --- | --- | --- | --- | --- |
 | 1 | Teste visual de Ren em peças pintadas | Concluída | 100% | 0,55 h |
-| 2 | Controles de teclado e mouse no PC | Pendente | 0% | — |
+| 2 | Controles de teclado e mouse no PC | Concluída | 100% | 0,45 h |
 
 ## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 2: Controles de teclado e mouse no PC
+- O que foi feito:
+  - Criado `src/input/pcControls.ts` com mapeamento completo de teclado (`A/D` ou `←/→` andar, `J` ataque leve/pesado, `K` guarda/aparo, `L` / `Espaço` / `Shift` esquiva, `Esc` / `P` pausar/voltar, `Enter` / `Espaço` confirmar) e `MouseInput` restrito ao canvas (clique esquerdo = ataque leve/pesado com os mesmos `300 ms`, clique direito = aparo/defesa, bloqueando `contextmenu` sobre o canvas).
+  - Integrados teclado, mouse e toque no `InputManager` (`src/input/inputManager.ts`) passando pelo mesmo `commandBuffer` (`100 ms`).
+  - Resolvida a ambiguidade da tecla **Espaço** por contexto de cena (`input.setContext('combat' | 'menu_or_card')`): durante a ponte, o duelo de reflexo e a luta contra Sasaki, **Espaço** executa **esquiva**; nas cartelas, fala final e escolha, **Espaço** atua apenas como **confirmar/avançar** (sem disparar esquiva).
+  - No computador (`pointer: fine`), os botões de toque ficam escondidos por padrão (no celular nada muda) e uma dica discreta de teclas aparece no canto inferior esquerdo durante **8 segundos no começo** e sempre que o jogo estiver em **pausa** (`Esc` ou `P`).
+  - Adicionados 3 testes unitários em `tests/pcControls.test.ts`.
+- Testes: `npm test` (56/56 passando em 14 suítes), `npm run typecheck` e `npm run build` (`35,09 kB` gzip) sem erros. Não testado em navegador ou celular real neste ambiente.
+- Arquivos principais alterados:
+  - `src/input/pcControls.ts`, `src/input/keyboardInput.ts`, `src/input/inputManager.ts`, `src/scenes/verticalSliceScene.ts`, `src/main.ts`, `src/style.css`, `tests/pcControls.test.ts`
+
 ### 2026-12-07 — Tarefa 1: Teste visual de Ren em peças pintadas
 - O que foi feito:
   - Criado `src/rendering/renPaintedRig.ts` convertendo os caminhos SVG da referência (`ren-caminho-3.svg`) em `Path2D` pré-compilados uma única vez (zero recriação por quadro para proteger 60 fps), presos às articulações existentes de `sumieCharacter.ts` e `characterAnimator.ts` sem alterar nenhum tempo de combate.

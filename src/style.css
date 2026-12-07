@@ -373,6 +373,56 @@ canvas {
   color: var(--paper);
 }
 
+/* Dica discreta de teclas no PC (mostrada por 8 s no começo e durante a pausa) */
+.pc-keys-hint {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  z-index: 22;
+  padding: 6px 10px;
+  border: 1px solid rgba(232, 228, 217, 0.28);
+  border-radius: 5px;
+  background: rgba(23, 23, 23, 0.78);
+  color: var(--paper);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.pc-keys-hint[hidden] {
+  display: none;
+}
+
+/* Sobreposição discreta de pausa (Esc / P no PC) */
+.pause-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 28;
+  background: rgba(15, 15, 15, 0.58);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  pointer-events: auto;
+}
+
+.pause-overlay[hidden] {
+  display: none;
+}
+
+.pause-title {
+  margin: 0;
+  color: var(--paper);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+
 
 
 
