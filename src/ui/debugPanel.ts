@@ -9,10 +9,18 @@ export interface DebugPanelSnapshot {
   paused: boolean;
 }
 
+export type DebugSceneOption = {
+  readonly id: string;
+  readonly label: string;
+};
+
 export interface DebugPanelCallbacks {
   onParryPresetChange?: (preset: ParryPresetName) => void;
   onAutoRotateToggle?: (enabled: boolean) => void;
   onTouchModeToggle?: () => void;
+  sceneOptions?: ReadonlyArray<DebugSceneOption>;
+  initialSceneId?: string;
+  onSceneChange?: (sceneId: string) => void;
 }
 
 // Painel de depuração compacto, alternável por um botão pequeno no canto superior direito.
@@ -27,6 +35,7 @@ export class DebugPanel {
   private readonly parryVal: HTMLSpanElement;
   private readonly parrySelect: HTMLSelectElement;
   private readonly rotateCheckbox: HTMLInputElement;
+  private readonly sceneSelect: HTMLSelectElement | null = null;
 
   private open = false;
 
@@ -62,6 +71,27 @@ export class DebugPanel {
     this.renPostureVal = addRow('Postura Ren');
     this.guardPostureVal = addRow('Postura Guarda');
     this.parryVal = addRow('Janela aparo');
+
+    // Seletor de cena (Fatia vertical / Laboratório M0 / Galeria de Poses)
+    if (callbacks.sceneOptions && callbacks.sceneOptions.length > 0) {
+      const sceneRow = document.createElement('label');
+      sceneRow.className = 'debug-control';
+      sceneRow.textContent = 'Cena ';
+      const select = document.createElement('select');
+      for (const optDef of callbacks.sceneOptions) {
+        const opt = document.createElement('option');
+        opt.value = optDef.id;
+        opt.textContent = optDef.label;
+        if (optDef.id === callbacks.initialSceneId) opt.selected = true;
+        select.appendChild(opt);
+      }
+      select.addEventListener('change', () => {
+        callbacks.onSceneChange?.(select.value);
+      });
+      sceneRow.appendChild(select);
+      this.panel.appendChild(sceneRow);
+      this.sceneSelect = select;
+    }
 
     // Seletor da janela de aparo (300 acessível / 220 padrão / 150 veterano)
     const parryRow = document.createElement('label');
@@ -109,6 +139,12 @@ export class DebugPanel {
 
     this.root.append(this.toggleBtn, this.panel);
     container.appendChild(this.root);
+  }
+
+  setSelectedScene(sceneId: string): void {
+    if (this.sceneSelect) {
+      this.sceneSelect.value = sceneId;
+    }
   }
 
   setOpen(open: boolean): void {

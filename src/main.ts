@@ -6,6 +6,7 @@ import { InputManager } from './input/inputManager';
 import { Camera2D } from './rendering/camera';
 import { ViewportController } from './rendering/viewport';
 import { CombatLabScene } from './scenes/combatLabScene';
+import { PoseGalleryScene } from './scenes/poseGalleryScene';
 import { DebugPanel } from './ui/debugPanel';
 
 const appEl = document.getElementById('app');
@@ -30,12 +31,27 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
 
     const scenes = new SceneManager();
     const labScene = new CombatLabScene(input, camera);
+    const poseGalleryScene = new PoseGalleryScene();
+    let currentSceneId = 'lab';
     scenes.setScene(labScene);
 
     let activeParryWindowMs = COMBAT_CONFIG.parryPresets[COMBAT_CONFIG.defaultParryPreset];
     let paused = false;
 
     const debugPanel = new DebugPanel(uiRoot, {
+      sceneOptions: [
+        { id: 'lab', label: 'Laboratório M0' },
+        { id: 'gallery', label: 'Galeria de Poses' },
+      ],
+      initialSceneId: currentSceneId,
+      onSceneChange: (sceneId) => {
+        currentSceneId = sceneId;
+        if (sceneId === 'gallery') {
+          scenes.setScene(poseGalleryScene);
+        } else {
+          scenes.setScene(labScene);
+        }
+      },
       onParryPresetChange: (preset) => {
         activeParryWindowMs = COMBAT_CONFIG.parryPresets[preset];
         labScene.setParryWindowMs(activeParryWindowMs);
@@ -64,9 +80,11 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
         debugPanel.update({
           fps,
           renState:
-            labScene.world.ren.fsm.state === 'ATTACK_LIGHT'
-              ? `ATTACK_LIGHT (${labScene.world.ren.fsm.lightComboStep})`
-              : labScene.world.ren.fsm.state,
+            currentSceneId === 'gallery'
+              ? 'GALERIA'
+              : labScene.world.ren.fsm.state === 'ATTACK_LIGHT'
+                ? `ATTACK_LIGHT (${labScene.world.ren.fsm.lightComboStep})`
+                : labScene.world.ren.fsm.state,
           renPosture: labScene.world.ren.fsm.posture.current,
           guardPosture: labScene.world.guard.posture.current,
           parryWindowMs: activeParryWindowMs,

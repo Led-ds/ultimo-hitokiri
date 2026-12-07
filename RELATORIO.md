@@ -1,3 +1,41 @@
+# M0.1 — Fatia vertical
+
+## Resumo
+- Avanço do M0.1: 16.7% (1 de 6 tarefas concluídas)
+- Última atualização: 2026-12-07 18:46
+- Link de teste: https://led-ds.github.io/ultimo-hitokiri/ (publicação do M0.1 prevista ao final da Tarefa 6)
+
+## Tarefas
+| # | Tarefa | Status | % concluído | Horas gastas (estimativa) |
+| --- | --- | --- | --- | --- |
+| 1 | Fichas visuais de Ren e Sasaki | Concluída | 100% | 0,30 h |
+| 2 | Animações de Ren | Pendente | 0% | — |
+| 3 | Cenário da ponte com chuva | Pendente | 0% | — |
+| 4 | Chefe Sasaki com duelo de reflexo | Pendente | 0% | — |
+| 5 | Efeito de filme antigo e uma cartela | Pendente | 0% | — |
+| 6 | Som: chuva, tambores e impactos | Pendente | 0% | — |
+
+## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 1: Fichas visuais de Ren e Sasaki
+- O que foi feito:
+  - Criado `docs/fichas-visuais.md` com proporções, silhuetas, vestes e as 7 poses-chave obrigatórias (`Guarda`, `Ataque leve`, `Pesado`, `Aparo`, `Esquiva`, `Atordoado`, `De joelhos`) para Ren e Capitão Sasaki.
+  - Adicionado suporte visual ao Capitão Sasaki (`kind: 'sasaki'`) em `src/rendering/sumieCharacter.ts`: escala `1,09`, *haori* de milícia estruturado com faixa clara nos ombros/gola e barra *dandara*, faixa clara na testa (*hachimaki*) com pontas atrás, postura ereta e katana de `68 px`.
+  - Criada a cena de depuração `src/scenes/poseGalleryScene.ts` ("Galeria de Poses") exibindo as 7 poses de Ren e Sasaki lado a lado, selecionável no menu `DEP`.
+  - Adicionados 3 testes unitários em `tests/characterPoses.test.ts`.
+- Decisões tomadas e por quê:
+  - Mantido desenho por código em recortes articulados (sem problema grave na avaliação do M0) para preservar iteração rápida e 60 fps.
+  - Ajustado `lerp` para retornar exatamente `a`/`b` nos extremos `0` e `1`, eliminando ruído de ponto flutuante.
+- Problemas encontrados:
+  - Pequena diferença de ponto flutuante (`0.6500000000000001`) ao testar `lerpPose` no extremo `t = 1`; corrigido no próprio `lerp`.
+- Testes: `npm test` (31/31 passando em 7 suítes), `npm run typecheck` e `npm run build` sem erros.
+- Arquivos principais alterados:
+  - `docs/fichas-visuais.md`, `src/rendering/sumieCharacter.ts`, `src/scenes/poseGalleryScene.ts`, `src/ui/debugPanel.ts`, `src/main.ts`, `tests/characterPoses.test.ts`
+
+## Pendências para o Alex (M0.1)
+- Nenhuma alteração foi feita nos valores de combate de `src/combat/config.ts`.
+
+---
+
 # Relatório do laboratório de combate (M0)
 
 ## Resumo
