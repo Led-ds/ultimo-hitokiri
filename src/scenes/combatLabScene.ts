@@ -5,10 +5,10 @@ import type { InputManager } from '../input/inputManager';
 import type { Camera2D } from '../rendering/camera';
 import { SumieEnvironment } from '../rendering/environment';
 import { InkEffectsSystem } from '../rendering/inkEffects';
+import { sampleRenAnimatedPose } from '../rendering/characterAnimator';
 import {
   drawSumieCharacter,
   sampleGuardPose,
-  sampleRenPose,
 } from '../rendering/sumieCharacter';
 
 interface FloatingCallout {
@@ -127,7 +127,7 @@ export class CombatLabScene implements Scene {
 
     // 4. Ren (recorte articulado + rastro de pincelada)
     const ren = this.world.ren;
-    const renPose = sampleRenPose(ren, this.visualTimeMs);
+    const renPose = sampleRenAnimatedPose(ren, this.visualTimeMs);
     const renSword = drawSumieCharacter(ctx, {
       x: ren.x,
       y: ren.y,

@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { RenEntity } from '../src/entities/ren';
+import {
+  sampleRenAnimatedPose,
+  sampleSasakiAnimatedPose,
+} from '../src/rendering/characterAnimator';
 import {
   GALLERY_POSE_LIST,
   lerpPose,
   REN_KEY_POSES,
+  REN_POSES,
   SASAKI_KEY_POSES,
   SASAKI_POSES,
   type CharacterPose,
@@ -52,5 +58,87 @@ describe('Fichas visuais e poses-chave de Ren e Sasaki', () => {
 
     const clampedHigh = lerpPose(REN_KEY_POSES.guard, REN_KEY_POSES.dodge, 1.8);
     expect(clampedHigh).toEqual(REN_KEY_POSES.dodge);
+  });
+});
+
+describe('Animações interpoladas de Ren e Sasaki sincronizadas com config.ts', () => {
+  const emptyInput = {
+    moveX: 0,
+    lightAttackPressed: false,
+    heavyAttackPressed: false,
+    guardPressed: false,
+    guardHeld: false,
+    dodgePressed: false,
+    attackHoldProgress: 0,
+  };
+
+  it('exibe preparação visível durante o startup do ataque leve e pesado de Ren', () => {
+    const ren = new RenEntity(200);
+    // Dispara ataque leve
+    ren.update(16, { ...emptyInput, lightAttackPressed: true });
+    expect(ren.fsm.state).toBe('ATTACK_LIGHT');
+    expect(ren.fsm.attackPhase).toBe('startup');
+
+    // No meio do startup (60 ms de 120 ms), o braço já está claramente recuando para o windup
+    ren.update(44, emptyInput);
+    const lightStartupPose = sampleRenAnimatedPose(ren, 60);
+    expect(lightStartupPose.frontArmAngle).toBeLessThan(REN_POSES.idle.frontArmAngle);
+    expect(lightStartupPose.frontArmAngle).toBeGreaterThanOrEqual(REN_POSES.lightWindup1.frontArmAngle);
+
+    // Ao entrar em active (após startupMs = 120 ms), avança em direção ao slash
+    ren.update(90, emptyInput);
+    expect(ren.fsm.attackPhase).toBe('active');
+    const lightActivePose = sampleRenAnimatedPose(ren, 150);
+    expect(lightActivePose.torsoLean).toBeGreaterThan(REN_POSES.lightWindup1.torsoLean);
+
+    // Testa também a preparação do golpe pesado (300 ms)
+    const renHeavy = new RenEntity(200);
+    renHeavy.update(16, { ...emptyInput, heavyAttackPressed: true });
+    expect(renHeavy.fsm.state).toBe('ATTACK_HEAVY');
+    renHeavy.update(180, emptyInput);
+    const heavyStartupPose = sampleRenAnimatedPose(renHeavy, 196);
+    expect(heavyStartupPose.torsoLean).toBeLessThan(0);
+    expect(heavyStartupPose.frontArmAngle).toBeLessThan(-1.5);
+  });
+
+  it('anima todas as fases do Capitão Sasaki com o mesmo sistema interpolado', () => {
+    const lungeTele = sampleSasakiAnimatedPose(
+      {
+        state: 'LUNGE_TELEGRAPH',
+        stateElapsedMs: 350,
+        stateDurationMs: 700,
+        comboStep: 1,
+        lastAttackKind: 'lunge',
+      },
+      350,
+    );
+    assertPoseFinite(lungeTele);
+    expect(lungeTele.hipDrop).toBeGreaterThan(SASAKI_POSES.idle.hipDrop);
+
+    const openGuard = sampleSasakiAnimatedPose(
+      {
+        state: 'OPEN_GUARD',
+        stateElapsedMs: 500,
+        stateDurationMs: 1200,
+        comboStep: 3,
+        lastAttackKind: 'combo3',
+      },
+      500,
+    );
+    assertPoseFinite(openGuard);
+    expect(openGuard.torsoLean).toBeGreaterThan(SASAKI_POSES.guard.torsoLean);
+
+    const kneeling = sampleSasakiAnimatedPose(
+      {
+        state: 'KNEELING',
+        stateElapsedMs: 700,
+        stateDurationMs: 1000,
+        comboStep: 1,
+        lastAttackKind: 'lunge',
+      },
+      700,
+    );
+    assertPoseFinite(kneeling);
+    expect(kneeling.hipDrop).toBeGreaterThanOrEqual(30);
   });
 });

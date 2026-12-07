@@ -1,21 +1,31 @@
 # M0.1 — Fatia vertical
 
 ## Resumo
-- Avanço do M0.1: 16.7% (1 de 6 tarefas concluídas)
-- Última atualização: 2026-12-07 18:46
+- Avanço do M0.1: 33.3% (2 de 6 tarefas concluídas)
+- Última atualização: 2026-12-07 18:48
 - Link de teste: https://led-ds.github.io/ultimo-hitokiri/ (publicação do M0.1 prevista ao final da Tarefa 6)
 
 ## Tarefas
 | # | Tarefa | Status | % concluído | Horas gastas (estimativa) |
 | --- | --- | --- | --- | --- |
 | 1 | Fichas visuais de Ren e Sasaki | Concluída | 100% | 0,30 h |
-| 2 | Animações de Ren | Pendente | 0% | — |
+| 2 | Animações de Ren | Concluída | 100% | 0,30 h |
 | 3 | Cenário da ponte com chuva | Pendente | 0% | — |
 | 4 | Chefe Sasaki com duelo de reflexo | Pendente | 0% | — |
 | 5 | Efeito de filme antigo e uma cartela | Pendente | 0% | — |
 | 6 | Som: chuva, tambores e impactos | Pendente | 0% | — |
 
 ## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 2: Animações de Ren
+- O que foi feito:
+  - Criado `src/rendering/characterAnimator.ts` com interpolação por curvas (*easeOutCubic*, *easeOutQuint*, *easeInOutQuad*) sincronizada aos tempos exatos de `src/combat/config.ts` (`startupMs`, `activeMs`, `recoveryMs`, `dodgeDurationMs`, `staggerDurationMs`) sem alterar nenhum valor de combate.
+  - Garantida preparação visível em todos os golpes de Ren (leve 1/2/3 com `120 ms` e pesado com `300 ms` + micro-tremor de tensão no fim da preparação), entrada/saída de esquiva e retorno contínuo em `RECOVERY` a partir da pose final do golpe executado.
+  - Implementado `sampleSasakiAnimatedPose` no mesmo sistema de poses-chave para todos os estados do Capitão Sasaki (`IDLE`, `APPROACH`, `RETREAT`, `DUEL_READY`, `LUNGE_TELEGRAPH`, `LUNGE_ACTIVE`, `COMBO_TELEGRAPH`, `COMBO_ACTIVE`, `OPEN_GUARD`, `RECOVERY`, `STAGGER`, `STUNNED`, `KNEELING`).
+  - Atualizada `CombatLabScene` para usar `sampleRenAnimatedPose` e adicionados testes em `tests/characterPoses.test.ts`.
+- Testes: `npm test` (33/33 passando em 7 suítes), `npm run typecheck` e `npm run build` sem erros.
+- Arquivos principais alterados:
+  - `src/rendering/characterAnimator.ts`, `src/scenes/combatLabScene.ts`, `tests/characterPoses.test.ts`
+
 ### 2026-12-07 — Tarefa 1: Fichas visuais de Ren e Sasaki
 - O que foi feito:
   - Criado `docs/fichas-visuais.md` com proporções, silhuetas, vestes e as 7 poses-chave obrigatórias (`Guarda`, `Ataque leve`, `Pesado`, `Aparo`, `Esquiva`, `Atordoado`, `De joelhos`) para Ren e Capitão Sasaki.
