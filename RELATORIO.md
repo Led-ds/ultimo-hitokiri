@@ -1,8 +1,8 @@
 # M0.1 — Fatia vertical
 
 ## Resumo
-- Avanço do M0.1: 66.7% (4 de 6 tarefas concluídas)
-- Última atualização: 2026-12-07 18:57
+- Avanço do M0.1: 83.3% (5 de 6 tarefas concluídas)
+- Última atualização: 2026-12-07 19:01
 - Link de teste: https://led-ds.github.io/ultimo-hitokiri/ (publicação do M0.1 prevista ao final da Tarefa 6)
 
 ## Tarefas
@@ -12,10 +12,21 @@
 | 2 | Animações de Ren | Concluída | 100% | 0,30 h |
 | 3 | Cenário da ponte com chuva | Concluída | 100% | 0,40 h |
 | 4 | Chefe Sasaki com duelo de reflexo | Concluída | 100% | 0,85 h |
-| 5 | Efeito de filme antigo e uma cartela | Pendente | 0% | — |
+| 5 | Efeito de filme antigo e uma cartela | Concluída | 100% | 0,40 h |
 | 6 | Som: chuva, tambores e impactos | Pendente | 0% | — |
 
 ## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 5: Efeito de filme antigo e uma cartela
+- O que foi feito:
+  - Criado `src/rendering/filmGrainOverlay.ts` (`FilmGrainOverlay`) com textura de granulado `160 × 160` gerada uma única vez em canvas fora da tela e repetida com deslocamento pseudoaleatório a cada 2 quadros.
+  - Adicionados riscos verticais ocasionais de película, vinheta radial de bordas escurecidas em cache offscreen, oscilação de brilho estritamente limitada a no máximo `2%` (`<= 0.02`) e faixas pretas cinematográficas (*letterbox*) interpoladas suavemente nas cartelas, duelo de reflexo, fala final, escolha e desfechos.
+  - Consolidadas as três cartelas (abertura, intermediária e fim) com texto branco centralizado em fonte com serifa, moldura dupla fina sobre fundo preto, entrada/saída suaves e duração de `3 s` ou toque na tela.
+  - Adicionada opção **Reduzir efeitos** no painel `DEP` (`src/ui/debugPanel.ts`), desligando granulado/riscos/oscilação e reduzindo gotas/respingos de chuva na ponte.
+  - Adicionados testes unitários em `tests/filmEffect.test.ts`.
+- Testes: `npm test` (44/44 passando em 10 suítes), `npm run typecheck` e `npm run build` sem erros.
+- Arquivos principais alterados:
+  - `src/rendering/filmGrainOverlay.ts`, `src/ui/debugPanel.ts`, `src/main.ts`, `tests/filmEffect.test.ts`
+
 ### 2026-12-07 — Tarefa 4: Chefe Sasaki com duelo de reflexo
 - O que foi feito:
   - Criado `src/entities/sasaki.ts` (`SasakiEntity`) com as 3 fases exatas: vida equivalente a 14 golpes leves, postura 100 com +20 no aparo perfeito, Fase 1 (investida com aviso de `700 ms` atravessando metade da tela), Fase 2 (série de 3 cortes com `600 ms` / `350 ms` e guarda aberta de `1,2 s` após o 3º corte, alternando com investida), Fase 3 (invocação única de 2 guardas e avisos acelerados para `550 ms`), golpe final cinematográfico tirando `25%` da vida com zoom + `8` quadros de congelamento + mancha grande de tinta, e queda de joelhos com vida `0` (Sasaki não morre na luta).

@@ -4,6 +4,7 @@ import { GameLoop } from './core/gameLoop';
 import { SceneManager } from './core/scene';
 import { InputManager } from './input/inputManager';
 import { Camera2D } from './rendering/camera';
+import { FilmGrainOverlay } from './rendering/filmGrainOverlay';
 import { ViewportController } from './rendering/viewport';
 import { CombatLabScene } from './scenes/combatLabScene';
 import { PoseGalleryScene } from './scenes/poseGalleryScene';
@@ -31,6 +32,7 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
     viewport.setTouchControlsVisible(input.touch.isVisible);
 
     const scenes = new SceneManager();
+    const filmOverlay = new FilmGrainOverlay();
     const verticalSliceScene = new VerticalSliceScene(input, camera, uiRoot);
     const labScene = new CombatLabScene(input, camera);
     const poseGalleryScene = new PoseGalleryScene();
@@ -65,6 +67,10 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
       onAutoRotateToggle: (enabled) => {
         viewport.setAutoRotate(enabled);
       },
+      onReducedEffectsToggle: (reduced) => {
+        filmOverlay.setReducedEffects(reduced);
+        verticalSliceScene.setReducedEffects(reduced);
+      },
       onTouchModeToggle: () => {
         input.touch.toggleVisible();
       },
@@ -75,12 +81,19 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
         input.step(dtMs);
         scenes.updateFixed(dtMs);
         camera.updateEffects(dtMs);
+        filmOverlay.update(
+          dtMs,
+          currentSceneId === 'slice' && verticalSliceScene.isCinematicLetterbox,
+        );
       },
       onRender: (fps) => {
         const dpr = viewport.devicePixelRatio;
         ctx.save();
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         scenes.render(ctx, camera);
+        if (currentSceneId === 'slice') {
+          filmOverlay.render(ctx, camera.viewWidth, camera.viewHeight + Math.max(0, camera.bottomPad));
+        }
         ctx.restore();
 
         debugPanel.update({

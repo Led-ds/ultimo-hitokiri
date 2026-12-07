@@ -18,6 +18,7 @@ export interface DebugPanelCallbacks {
   onParryPresetChange?: (preset: ParryPresetName) => void;
   onAutoRotateToggle?: (enabled: boolean) => void;
   onTouchModeToggle?: () => void;
+  onReducedEffectsToggle?: (reduced: boolean) => void;
   sceneOptions?: ReadonlyArray<DebugSceneOption>;
   initialSceneId?: string;
   onSceneChange?: (sceneId: string) => void;
@@ -127,6 +128,20 @@ export class DebugPanel {
     });
     rotRow.append(this.rotateCheckbox, document.createTextNode(' Girar paisagem'));
     this.panel.appendChild(rotRow);
+
+    // Botão/checkbox de depuração para reduzir efeitos (granulado, riscos e chuva)
+    if (callbacks.onReducedEffectsToggle) {
+      const fxRow = document.createElement('label');
+      fxRow.className = 'debug-control';
+      const fxCheck = document.createElement('input');
+      fxCheck.type = 'checkbox';
+      fxCheck.checked = false;
+      fxCheck.addEventListener('change', () => {
+        callbacks.onReducedEffectsToggle?.(fxCheck.checked);
+      });
+      fxRow.append(fxCheck, document.createTextNode(' Reduzir efeitos'));
+      this.panel.appendChild(fxRow);
+    }
 
     if (callbacks.onTouchModeToggle) {
       const touchBtn = document.createElement('button');
