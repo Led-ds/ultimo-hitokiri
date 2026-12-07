@@ -38,8 +38,18 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
     const verticalSliceScene = new VerticalSliceScene(input, camera, uiRoot, soundEngine);
     const labScene = new CombatLabScene(input, camera);
     const poseGalleryScene = new PoseGalleryScene();
-    let currentSceneId = 'slice';
-    scenes.setScene(verticalSliceScene);
+
+    // Suporte ao atalho ?stage=gallery (e ?stage=lab) na URL
+    const initialStageParam = new URLSearchParams(window.location.search).get('stage');
+    let currentSceneId =
+      initialStageParam === 'gallery' ? 'gallery' : initialStageParam === 'lab' ? 'lab' : 'slice';
+    scenes.setScene(
+      currentSceneId === 'gallery'
+        ? poseGalleryScene
+        : currentSceneId === 'lab'
+          ? labScene
+          : verticalSliceScene,
+    );
 
     // Destravamento de áudio no primeiro toque/tecla (iPhone + navegadores modernos)
     const unlockOnce = (): void => {

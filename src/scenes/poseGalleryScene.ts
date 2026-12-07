@@ -8,8 +8,8 @@ import {
   SASAKI_KEY_POSES,
 } from '../rendering/sumieCharacter';
 
-// Cena de depuração: "Galeria de Poses" lado a lado para validar silhuetas,
-// proporções e legibilidade das poses-chave de Ren e do Capitão Sasaki.
+// Cena de depuração: "Galeria de Poses" lado a lado para comparar o Ren novo (peças pintadas)
+// com o Ren antigo (geométrico) e conferir as poses do Capitão Sasaki.
 export class PoseGalleryScene implements Scene {
   private elapsedMs = 0;
 
@@ -28,30 +28,31 @@ export class PoseGalleryScene implements Scene {
 
     // Cabeçalho
     ctx.fillStyle = palette.inkDark;
-    ctx.font = '800 18px Georgia, serif';
+    ctx.font = '800 16px Georgia, serif';
     ctx.textAlign = 'left';
-    ctx.fillText('GALERIA DE POSES — REN & CAPITÃO SASAKI (M0.1)', 24, 34);
+    ctx.fillText('GALERIA DE POSES — COMPARAÇÃO REN NOVO × ANTIGO & SASAKI', 22, 26);
 
     ctx.fillStyle = palette.inkMid;
-    ctx.font = '600 11px system-ui, sans-serif';
+    ctx.font = '600 10.5px system-ui, sans-serif';
     ctx.fillText(
-      'Silhuetas lado a lado · Ren (escala 1,00 · coque + fita) · Capitão Sasaki (escala 1,09 · haori de milícia + faixa na testa)',
-      24,
-      54,
+      'Linha 1: Ren novo (peças pintadas ren-caminho-3.svg) · Linha 2: Ren antigo (geométrico) · Linha 3: Capitão Sasaki',
+      22,
+      42,
     );
 
     const cols = GALLERY_POSE_LIST.length;
-    const marginX = 58;
+    const marginX = 56;
     const usableW = Math.max(400, width - marginX * 2);
     const stepX = usableW / Math.max(1, cols - 1);
 
-    const renFloorY = Math.round(height * 0.44);
-    const sasakiFloorY = Math.round(height * 0.85);
+    const renNewFloorY = Math.round(height * 0.34);
+    const renOldFloorY = Math.round(height * 0.64);
+    const sasakiFloorY = Math.round(height * 0.94);
 
-    this.drawRowFloor(ctx, width, renFloorY, 'REN');
+    this.drawRowFloor(ctx, width, renNewFloorY, 'REN — NOVO (PEÇAS PINTADAS)');
+    this.drawRowFloor(ctx, width, renOldFloorY, 'REN — ANTIGO (GEOMÉTRICO)');
     this.drawRowFloor(ctx, width, sasakiFloorY, 'CAPITÃO SASAKI');
 
-    // Pulso discreto no brilho de aviso para demonstrar a pose de ataque pesado
     const glint = 0.5 + 0.5 * Math.sin(this.elapsedMs * 0.005);
 
     for (let i = 0; i < cols; i += 1) {
@@ -59,19 +60,33 @@ export class PoseGalleryScene implements Scene {
       if (!entry) continue;
       const x = marginX + i * stepX;
 
-      // Linha de Ren
+      // Linha 1: Ren novo (peças pintadas)
       drawSumieCharacter(ctx, {
         x,
-        y: renFloorY,
+        y: renNewFloorY,
         facing: 1,
         pose: REN_KEY_POSES[entry.key],
         kind: 'ren',
+        renStyle: 'painted',
         parryGlow: entry.key === 'parry',
         highlightDanger: entry.key === 'stunned',
         alpha: entry.key === 'dodge' ? 0.55 : 1,
       });
 
-      // Linha de Capitão Sasaki
+      // Linha 2: Ren antigo (geométrico) para comparação lado a lado
+      drawSumieCharacter(ctx, {
+        x,
+        y: renOldFloorY,
+        facing: 1,
+        pose: REN_KEY_POSES[entry.key],
+        kind: 'ren',
+        renStyle: 'legacy',
+        parryGlow: entry.key === 'parry',
+        highlightDanger: entry.key === 'stunned',
+        alpha: entry.key === 'dodge' ? 0.55 : 1,
+      });
+
+      // Linha 3: Capitão Sasaki
       drawSumieCharacter(ctx, {
         x,
         y: sasakiFloorY,
@@ -83,12 +98,13 @@ export class PoseGalleryScene implements Scene {
         telegraphGlint: entry.key === 'heavyAttack' ? glint : 0,
       });
 
-      // Rótulo da pose abaixo de cada linha
+      // Rótulos das poses
       ctx.fillStyle = palette.inkDark;
-      ctx.font = '700 11px Georgia, serif';
+      ctx.font = '700 10.5px Georgia, serif';
       ctx.textAlign = 'center';
-      ctx.fillText(entry.label, x, renFloorY + 20);
-      ctx.fillText(entry.label, x, sasakiFloorY + 20);
+      ctx.fillText(entry.label, x, renNewFloorY + 15);
+      ctx.fillText(entry.label, x, renOldFloorY + 15);
+      ctx.fillText(entry.label, x, sasakiFloorY + 15);
     }
 
     ctx.restore();
@@ -103,15 +119,15 @@ export class PoseGalleryScene implements Scene {
     const { palette } = COMBAT_CONFIG;
 
     ctx.strokeStyle = palette.inkDark;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(20, floorY);
     ctx.lineTo(width - 20, floorY);
     ctx.stroke();
 
     ctx.fillStyle = palette.inkMid;
-    ctx.font = '800 11px Georgia, serif';
+    ctx.font = '800 10px Georgia, serif';
     ctx.textAlign = 'left';
-    ctx.fillText(rowTitle, 24, floorY - 122);
+    ctx.fillText(rowTitle, 22, floorY - 102);
   }
 }

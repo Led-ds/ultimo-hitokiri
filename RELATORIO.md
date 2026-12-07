@@ -1,3 +1,37 @@
+# M0.2 — Visual de Ren e controles de PC
+
+## Resumo
+- Avanço: 50% (1 de 2 tarefas concluídas)
+- Última atualização: 2026-12-07 19:37
+- Link de teste: https://led-ds.github.io/ultimo-hitokiri/ (Galeria de Poses direta: https://led-ds.github.io/ultimo-hitokiri/?stage=gallery)
+
+## Tarefas
+| # | Tarefa | Status | % concluído | Horas gastas (estimativa) |
+| --- | --- | --- | --- | --- |
+| 1 | Teste visual de Ren em peças pintadas | Concluída | 100% | 0,55 h |
+| 2 | Controles de teclado e mouse no PC | Pendente | 0% | — |
+
+## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 1: Teste visual de Ren em peças pintadas
+- O que foi feito:
+  - Criado `src/rendering/renPaintedRig.ts` convertendo os caminhos SVG da referência (`ren-caminho-3.svg`) em `Path2D` pré-compilados uma única vez (zero recriação por quadro para proteger 60 fps), presos às articulações existentes de `sumieCharacter.ts` e `characterAnimator.ts` sem alterar nenhum tempo de combate.
+  - Preservada a linguagem visual da referência: rosto de perfil com contorno, cabelo e coque, kimono preto com gola branca em V (`#E8E4D9`), mangas largas articuladas em 2 segmentos (braço e antebraço), faixa vermelha *obi* (`#A52B2B`), *hakama* dividida em perna esquerda e direita com dobras `#4B4B4B` e pés `#171717`, bainha com detalhe vermelho na cintura e espada curva com empunhadura trançada e guarda oval.
+  - Mantidos Sasaki e o Guarda intactos no estilo anterior até aprovação do Ren pelo autor.
+  - Atualizada a **Galeria de Poses** (`src/scenes/poseGalleryScene.ts`) para exibir **Ren novo (peças pintadas)** lado a lado com **Ren antigo (geométrico)** e Sasaki, e adicionado o atalho `?stage=gallery` em `src/main.ts`.
+  - Adicionados testes em `tests/renPaintedRig.test.ts`.
+- Testes: `npm test` (53/53 passando em 13 suítes), `npm run typecheck` e `npm run build` sem erros. Não testado em navegador ou celular real neste ambiente.
+- Arquivos principais alterados:
+  - `src/rendering/renPaintedRig.ts`, `src/rendering/sumieCharacter.ts`, `src/scenes/poseGalleryScene.ts`, `src/main.ts`, `tests/renPaintedRig.test.ts`
+
+## Pendências para o Alex (M0.2 — Visual de Ren e controles de PC)
+- **Peças complementares criadas no mesmo estilo de `ren-caminho-3.svg`:**
+  1. `hakamaHipBridge`: ponte central de tecido na altura do quadril da *hakama* para evitar frestas entre as duas pernas durante corrida, esquiva e golpes amplos.
+  2. `backArmSleeve` + mão de trás: manga larga articulada em 2 segmentos e mão clara contornada para o braço de trás (a referência mostra apenas o perfil da manga esquerda colada ao tronco).
+  3. `frontForearmSleeve`: divisão da manga da frente em segmento superior + antebraço/boca de manga para dobrar naturalmente em todos os estados de combate.
+- **Observação de caminho do arquivo de referência:** o SVG de referência estava na raiz do repositório (`ren-caminho-3.svg`) e não em `referencia/ren-caminho-3.svg`; foi usado diretamente o arquivo `ren-caminho-3.svg`.
+
+---
+
 # M0.2 — Correção rápida antes da validação com testadores
 
 ## Resumo

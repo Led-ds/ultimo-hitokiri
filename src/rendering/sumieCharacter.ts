@@ -1,6 +1,7 @@
 import { COMBAT_CONFIG } from '../combat/config';
 import type { GuardEntity } from '../entities/guard';
 import type { RenEntity } from '../entities/ren';
+import { drawRenPainted } from './renPaintedRig';
 
 // Pose articulada de um espadachim (ângulos em radianos no referencial voltado para a direita).
 export interface CharacterPose {
@@ -622,6 +623,7 @@ export interface DrawCharacterOptions {
   readonly facing: 1 | -1;
   readonly pose: CharacterPose;
   readonly kind: CharacterKind;
+  readonly renStyle?: 'painted' | 'legacy';
   readonly alpha?: number;
   readonly highlightDanger?: boolean;
   readonly telegraphGlint?: number; // 0..1 brilho vermelho na lâmina durante aviso
@@ -634,6 +636,11 @@ export function drawSumieCharacter(
   ctx: CanvasRenderingContext2D,
   opts: DrawCharacterOptions,
 ): SwordTipWorld {
+  // Ren usa o novo rig de peças pintadas (ren-caminho-3.svg), exceto quando 'legacy' é pedido para comparação
+  if (opts.kind === 'ren' && opts.renStyle !== 'legacy') {
+    return drawRenPainted(ctx, opts);
+  }
+
   const { palette } = COMBAT_CONFIG;
   const isGuard = opts.kind === 'guard';
   const isSasaki = opts.kind === 'sasaki';
