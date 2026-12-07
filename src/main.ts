@@ -3,6 +3,7 @@ import { SoundEngine } from './audio/soundEngine';
 import { COMBAT_CONFIG } from './combat/config';
 import { GameLoop } from './core/gameLoop';
 import { SceneManager } from './core/scene';
+import { createSampleTelemetry } from './feedback/playtestTelemetry';
 import { InputManager } from './input/inputManager';
 import { isPauseToggleKey } from './input/pcControls';
 import { Camera2D } from './rendering/camera';
@@ -12,6 +13,7 @@ import { CombatLabScene } from './scenes/combatLabScene';
 import { PoseGalleryScene } from './scenes/poseGalleryScene';
 import { VerticalSliceScene } from './scenes/verticalSliceScene';
 import { DebugPanel } from './ui/debugPanel';
+import { FeedbackOverlay } from './ui/feedbackOverlay';
 
 const appEl = document.getElementById('app');
 const rotEl = document.getElementById('rot');
@@ -47,11 +49,22 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
     const scenes = new SceneManager();
     const soundEngine = new SoundEngine();
     const filmOverlay = new FilmGrainOverlay();
-    const verticalSliceScene = new VerticalSliceScene(input, camera, uiRoot, soundEngine);
+    const feedbackOverlay = new FeedbackOverlay(uiRoot, {
+      onReplay: () => {
+        verticalSliceScene.restartFullSequence();
+      },
+    });
+    const verticalSliceScene = new VerticalSliceScene(
+      input,
+      camera,
+      uiRoot,
+      soundEngine,
+      (snapshot) => feedbackOverlay.open(snapshot),
+    );
     const labScene = new CombatLabScene(input, camera);
     const poseGalleryScene = new PoseGalleryScene();
 
-    // Suporte ao atalho ?stage=gallery (e ?stage=lab) na URL
+    // Suporte aos atalhos ?stage=gallery, ?stage=lab e ?stage=feedback na URL
     const initialStageParam = new URLSearchParams(window.location.search).get('stage');
     let currentSceneId =
       initialStageParam === 'gallery' ? 'gallery' : initialStageParam === 'lab' ? 'lab' : 'slice';
@@ -62,6 +75,10 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
           ? labScene
           : verticalSliceScene,
     );
+
+    if (initialStageParam === 'feedback') {
+      feedbackOverlay.open(createSampleTelemetry());
+    }
 
     // Destravamento de áudio no primeiro toque/tecla (iPhone + navegadores modernos)
     const unlockOnce = (): void => {
@@ -87,6 +104,7 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
     let activeParryWindowMs = COMBAT_CONFIG.parryPresets[COMBAT_CONFIG.defaultParryPreset];
     let visibilityPaused = false;
     let userPaused = false;
+    let lastMeasuredFps = 60;
     let pcHintRemainingMs = isFinePointer ? 8000 : 0;
 
     // Dica discreta de teclas no canto no PC (8 s no começo e durante a pausa)
@@ -171,18 +189,26 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
             pcHintEl.hidden = true;
           }
         }
-        if (userPaused) return;
+        if (userPaused || feedbackOverlay.isOpen) return;
 
         input.step(dtMs);
         scenes.updateFixed(dtMs);
         camera.updateEffects(dtMs);
         soundEngine.update(dtMs);
+        if (currentSceneId === 'slice') {
+          verticalSliceScene.telemetry.setInputMode(
+            input.touch.isVisible ? 'Toque' : 'Teclado e mouse',
+          );
+          verticalSliceScene.telemetry.updateScreenSize(window.innerWidth, window.innerHeight);
+          verticalSliceScene.telemetry.sampleFps(dtMs, lastMeasuredFps);
+        }
         filmOverlay.update(
           dtMs,
           currentSceneId === 'slice' && verticalSliceScene.isCinematicLetterbox,
         );
       },
       onRender: (fps) => {
+        lastMeasuredFps = fps;
         const dpr = viewport.devicePixelRatio;
         ctx.save();
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

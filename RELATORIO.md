@@ -1,9 +1,9 @@
 # M0.2 — Visual de Ren e controles de PC
 
 ## Resumo
-- Avanço: 100% (3 de 3 tarefas concluídas)
-- Última atualização: 2026-12-07 19:58
-- Link de teste: https://led-ds.github.io/ultimo-hitokiri/ (Galeria de Poses direta: https://led-ds.github.io/ultimo-hitokiri/?stage=gallery)
+- Avanço: 100% (4 de 4 tarefas concluídas)
+- Última atualização: 2026-12-07 20:12
+- Link de teste: https://led-ds.github.io/ultimo-hitokiri/ (Galeria de Poses: https://led-ds.github.io/ultimo-hitokiri/?stage=gallery · Questionário com dados de exemplo: https://led-ds.github.io/ultimo-hitokiri/?stage=feedback)
 
 ## Tarefas
 | # | Tarefa | Status | % concluído | Horas gastas (estimativa) |
@@ -11,8 +11,20 @@
 | 1 | Teste visual de Ren em peças pintadas | Concluída | 100% | 0,55 h |
 | 2 | Controles de teclado e mouse no PC | Concluída | 100% | 0,45 h |
 | 3 | Visual pintado do Sasaki e do guarda | Concluída | 100% | 0,55 h |
+| 4 | Questionário dos testadores no jogo | Concluída | 100% | 0,55 h |
 
 ## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 4: Questionário dos testadores no jogo
+- O que foi feito:
+  - Criado `src/feedback/playtestTelemetry.ts` (`PlaytestTelemetry`, `formatPlaytestReport`, `buildWhatsAppUrl`, `createSampleTelemetry`) para coleta estritamente em memória e sem nenhum dado pessoal: tempo total, quedas por trecho (`guardas da ponte`, `Sasaki fase 1/2/3`), aparos tentados/perfeitos/cedo/tarde com médias em ms, tempo de reação/queima no duelo, escolha final, FPS médio e mínimo em janelas de 1 s, tipo curto de aparelho (`Android`, `iPhone`, `computador` + resolução) e modo de entrada (`Toque` ou `Teclado e mouse`).
+  - Criada a tela de perguntas `src/ui/feedbackOverlay.ts` no visual do jogo (papel `#E8E4D9`, tinta `#171717`, vermelho `#A52B2B` só para destaque), com 1 pergunta por vez, botões grandes e opção de pular para todas as 6 perguntas, seguida de resumo com **Enviar respostas pelo WhatsApp** (`https://wa.me/?text=...` truncando comentário longo se necessário para manter a URL segura `<= 1900` caracteres), **Copiar respostas** e **Jogar de novo**.
+  - Injetado o hash curto do commit no build via `vite.config.ts` (`__APP_COMMIT_HASH__`, usando `GITHUB_SHA` no CI ou `git rev-parse --short HEAD` localmente).
+  - Instrumentada a `VerticalSliceScene` e `src/main.ts` com o botão **Responder pesquisa (< 1 min)** após a cartela final e adicionado o atalho `?stage=feedback` que abre o questionário direto com dados de exemplo.
+  - Adicionados 3 testes unitários em `tests/playtestFeedback.test.ts` validando contadores, médias, formatação com acentos e limite máximo do link do WhatsApp.
+- Testes: `npm test` (62/62 passando em 16 suítes), `npm run typecheck` e `npm run build` (`41,34 kB` gzip) sem erros. Não testado em navegador ou celular real neste ambiente.
+- Arquivos principais alterados:
+  - `src/feedback/playtestTelemetry.ts`, `src/ui/feedbackOverlay.ts`, `src/scenes/verticalSliceScene.ts`, `src/main.ts`, `src/style.css`, `vite.config.ts`, `src/vite-env.d.ts`, `tests/playtestFeedback.test.ts`
+
 ### 2026-12-07 — Tarefa 3: Visual pintado do Sasaki e do guarda
 - O que foi feito:
   - Generalizado o rig em `src/rendering/paintedRig.ts` (`REN_PARTS`, `SASAKI_PARTS`, `GUARD_PARTS` e `drawPaintedCharacter`) sem duplicar o código do esqueleto; `src/rendering/renPaintedRig.ts` passou a delegar diretamente para `paintedRig.ts`.

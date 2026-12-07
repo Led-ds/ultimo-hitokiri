@@ -9,6 +9,11 @@ import type { Scene } from '../core/scene';
 import { GuardEntity } from '../entities/guard';
 import { RenEntity } from '../entities/ren';
 import { SASAKI_CONFIG, SasakiEntity, type SasakiPhase } from '../entities/sasaki';
+import {
+  PlaytestTelemetry,
+  type FallLocation,
+  type PlaytestSummarySnapshot,
+} from '../feedback/playtestTelemetry';
 import type { InputManager } from '../input/inputManager';
 import { isConfirmKey } from '../input/pcControls';
 import {
@@ -76,6 +81,7 @@ export class VerticalSliceScene implements Scene {
 
   readonly environment = new BridgeEnvironment();
   private readonly inkFx = new InkEffectsSystem();
+  readonly telemetry = new PlaytestTelemetry();
   readonly ren = new RenEntity(180);
   readonly sasaki = new SasakiEntity(1320, getBridgeSurfaceY(1320));
   readonly duel = new ReflexDuel();
@@ -102,6 +108,9 @@ export class VerticalSliceScene implements Scene {
   private readonly lastRenAttackHitGuardIds = new Map<GuardEntity, number>();
   private readonly lastGuardAttackAppliedIds = new Map<GuardEntity, number>();
   private lastRenStep: ReturnType<RenEntity['update']> | null = null;
+  private fallRecordedForCurrentDeath = false;
+  private lastEnemyHitTimeMs = -9999;
+  private readonly onOpenFeedback?: (snapshot: PlaytestSummarySnapshot) => void;
 
   private readonly callouts: FloatingCallout[] = [];
 
@@ -127,11 +136,13 @@ export class VerticalSliceScene implements Scene {
     camera: Camera2D,
     uiRoot: HTMLElement,
     audio: VerticalSliceAudioHooks = {},
+    onOpenFeedback?: (snapshot: PlaytestSummarySnapshot) => void,
   ) {
     this.input = input;
     this.camera = camera;
     this.uiRoot = uiRoot;
     this.audio = audio;
+    this.onOpenFeedback = onOpenFeedback;
 
     // Overlay DOM limpo para interações de história (escolha, replay, retry)
     this.overlayEl = document.createElement('div');
@@ -172,13 +183,26 @@ export class VerticalSliceScene implements Scene {
     this.replayDurationText = document.createElement('p');
     this.replayDurationText.className = 'replay-meta';
 
+    const replayActions = document.createElement('div');
+    replayActions.className = 'replay-actions';
+
+    const feedbackBtn = document.createElement('button');
+    feedbackBtn.type = 'button';
+    feedbackBtn.className = 'story-btn story-btn-danger';
+    feedbackBtn.textContent = 'Responder pesquisa (< 1 min)';
+    feedbackBtn.addEventListener('click', () => {
+      this.telemetry.totalDurationMs = this.totalRunElapsedMs;
+      this.onOpenFeedback?.(this.telemetry.getSnapshot());
+    });
+
     const replayBtn = document.createElement('button');
     replayBtn.type = 'button';
     replayBtn.className = 'story-btn';
     replayBtn.textContent = 'Jogar de novo';
     replayBtn.addEventListener('click', () => this.restartFullSequence());
 
-    this.replayBox.append(this.replayDurationText, replayBtn);
+    replayActions.append(feedbackBtn, replayBtn);
+    this.replayBox.append(this.replayDurationText, replayActions);
     this.overlayEl.append(this.retryBtn, this.choiceBox, this.replayBox);
   }
 
@@ -263,6 +287,9 @@ export class VerticalSliceScene implements Scene {
 
   restartFullSequence(): void {
     this.totalRunElapsedMs = 0;
+    this.telemetry.reset();
+    this.fallRecordedForCurrentDeath = false;
+    this.lastEnemyHitTimeMs = -9999;
     this.hitstopFrames = 0;
     this.cinematicZoom = 1;
     this.cinematicZoomMs = 0;
@@ -287,6 +314,7 @@ export class VerticalSliceScene implements Scene {
 
   private retryCurrentCombatStage(): void {
     this.retryBtn.hidden = true;
+    this.fallRecordedForCurrentDeath = false;
     this.hitstopFrames = 0;
     this.inkFx.clear();
     this.callouts.length = 0;
@@ -419,6 +447,7 @@ export class VerticalSliceScene implements Scene {
   private selectChoice(choice: SasakiChoiceValue): void {
     if (this.stage !== 'CHOICE') return;
     this.lastChoice = choice;
+    this.telemetry.recordChoice(choice);
     saveSasakiChoice(choice);
     this.choiceBox.hidden = true;
     this.enterStage(choice === 'matou' ? 'OUTCOME_KILL' : 'OUTCOME_SPARE');
@@ -434,6 +463,7 @@ export class VerticalSliceScene implements Scene {
     this.stageElapsedMs += dtMs;
     if (this.stage !== 'CARD_END') {
       this.totalRunElapsedMs += dtMs;
+      this.telemetry.totalDurationMs = this.totalRunElapsedMs;
     }
 
     // Decaimento do zoom cinematográfico do golpe final
@@ -490,6 +520,9 @@ export class VerticalSliceScene implements Scene {
         if (duelRes.signalJustTriggered) {
           this.audio.onDuelSignal?.();
           this.camera.triggerShake(3, 100);
+        }
+        if (duelRes.resolvedNow) {
+          this.telemetry.recordDuelResult(this.duel.reactionMs, duelRes.outcome === 'false_start');
         }
         if (duelRes.resolvedNow && duelRes.outcome === 'player_won') {
           this.audio.onHeavyHit?.();
@@ -745,13 +778,60 @@ export class VerticalSliceScene implements Scene {
 
     for (const action of renStep.consumedActions) {
       this.input.consume(action);
+      if (action === 'guard') {
+        this.classifyParryTimingOnPress();
+      }
     }
 
     const moved = Math.abs(this.ren.x - prevX) > 0.25 && this.ren.fsm.state === 'MOVING';
     this.updateFootsteps(dtMs, moved);
 
-    if (this.ren.fsm.state === 'DEAD' && this.retryBtn.hidden) {
-      this.retryBtn.hidden = false;
+    if (this.ren.fsm.state === 'DEAD') {
+      if (!this.fallRecordedForCurrentDeath) {
+        this.fallRecordedForCurrentDeath = true;
+        const loc: FallLocation =
+          this.stage === 'BOSS_FIGHT'
+            ? this.sasaki.currentPhase === 3
+              ? 'sasaki_p3'
+              : this.sasaki.currentPhase === 2
+                ? 'sasaki_p2'
+                : 'sasaki_p1'
+            : 'bridge_guards';
+        this.telemetry.recordFall(loc);
+      }
+      if (this.retryBtn.hidden) {
+        this.retryBtn.hidden = false;
+      }
+    }
+  }
+
+  // Classifica tentativas de aparo que foram cedo demais ou tarde demais em relação ao golpe inimigo.
+  private classifyParryTimingOnPress(): void {
+    const sinceHitMs = this.visualTimeMs - this.lastEnemyHitTimeMs;
+    if (sinceHitMs > 0 && sinceHitMs <= 250) {
+      this.telemetry.recordParryLate(sinceHitMs);
+      this.lastEnemyHitTimeMs = -9999;
+      return;
+    }
+
+    // Verifica se algum inimigo está em aviso de ataque, mas ainda longe da janela de aparo
+    let minRemainingMs = Infinity;
+    for (const g of this.guards) {
+      if (g.state === 'TELEGRAPH') {
+        const rem = Math.max(0, g.currentTelegraphDurationMs - g.stateElapsedMs);
+        if (rem < minRemainingMs) minRemainingMs = rem;
+      }
+    }
+    if (
+      this.stage === 'BOSS_FIGHT' &&
+      (this.sasaki.state === 'LUNGE_TELEGRAPH' || this.sasaki.state === 'COMBO_TELEGRAPH')
+    ) {
+      const rem = Math.max(0, this.sasaki.stateDurationMs - this.sasaki.stateElapsedMs);
+      if (rem < minRemainingMs) minRemainingMs = rem;
+    }
+
+    if (Number.isFinite(minRemainingMs) && minRemainingMs > this.parryWindowMs) {
+      this.telemetry.recordParryEarly(minRemainingMs - this.parryWindowMs);
     }
   }
 
@@ -847,6 +927,7 @@ export class VerticalSliceScene implements Scene {
   ): void {
     const ry = getBridgeSurfaceY(this.ren.x);
     if (outcome === 'parried') {
+      this.telemetry.recordParryPerfect();
       onParryEnemy();
       this.hitstopFrames = COMBAT_CONFIG.impact.hitstopParryFrames;
       this.camera.triggerShake(
@@ -858,11 +939,13 @@ export class VerticalSliceScene implements Scene {
       this.audio.onPerfectParry?.();
       this.pushCallout('APARO!', this.ren.x, ry - 112, true);
     } else if (outcome === 'guarded') {
+      this.lastEnemyHitTimeMs = this.visualTimeMs;
       this.hitstopFrames = COMBAT_CONFIG.impact.hitstopLightFrames;
       this.inkFx.spawnInkBurst(this.ren.x, ry - 50, 6, false);
       this.inkFx.spawnImpactRing(this.ren.x, ry - 50, false);
       this.audio.onGuardedHit?.();
     } else if (outcome === 'hit') {
+      this.lastEnemyHitTimeMs = this.visualTimeMs;
       this.hitstopFrames = COMBAT_CONFIG.impact.hitstopLightFrames;
       this.camera.triggerShake(
         COMBAT_CONFIG.impact.shakeMagnitudePx,
