@@ -24,6 +24,8 @@ export interface PlaytestSummarySnapshot {
   readonly parriesLateAvgMs: number;
   readonly duelReactionMs: number | null;
   readonly duelFalseStart: boolean;
+  readonly duelFalseStartByCut: boolean;
+  readonly duelIgnoredInputs: number;
   readonly finalChoice: SasakiChoiceValue | null;
   readonly avgFps: number;
   readonly minFps: number;
@@ -67,6 +69,8 @@ export class PlaytestTelemetry {
 
   duelReactionMs: number | null = null;
   duelFalseStart = false;
+  duelFalseStartByCut = false;
+  duelIgnoredInputs = 0;
   finalChoice: SasakiChoiceValue | null = null;
 
   private readonly fpsWindowSamples: number[] = [];
@@ -98,6 +102,8 @@ export class PlaytestTelemetry {
     this.parriesLateSumMs = 0;
     this.duelReactionMs = null;
     this.duelFalseStart = false;
+    this.duelFalseStartByCut = false;
+    this.duelIgnoredInputs = 0;
     this.finalChoice = null;
     this.fpsWindowSamples.length = 0;
     this.fpsSampleAccumMs = 0;
@@ -133,9 +139,16 @@ export class PlaytestTelemetry {
     this.parriesLateSumMs += Math.max(0, deltaMs);
   }
 
-  recordDuelResult(reactionMs: number | null, falseStart: boolean): void {
+  recordDuelResult(
+    reactionMs: number | null,
+    falseStart: boolean,
+    falseStartByCut = false,
+    ignoredInputs = 0,
+  ): void {
     this.duelReactionMs = reactionMs;
     this.duelFalseStart = falseStart;
+    this.duelFalseStartByCut = falseStartByCut;
+    this.duelIgnoredInputs = Math.max(0, Math.round(ignoredInputs));
   }
 
   recordChoice(choice: SasakiChoiceValue): void {
@@ -188,6 +201,8 @@ export class PlaytestTelemetry {
       parriesLateAvgMs: lateAvg,
       duelReactionMs: this.duelReactionMs,
       duelFalseStart: this.duelFalseStart,
+      duelFalseStartByCut: this.duelFalseStartByCut,
+      duelIgnoredInputs: this.duelIgnoredInputs,
       finalChoice: this.finalChoice,
       avgFps,
       minFps,
@@ -251,11 +266,18 @@ export function formatPlaytestReport(
       ? `${telemetry.parriesLateCount} tarde (média ${telemetry.parriesLateAvgMs} ms)`
       : '0 tarde';
 
-  const duelStr = telemetry.duelFalseStart
-    ? 'queimou largada'
+  const ignoredSuffix =
+    telemetry.duelIgnoredInputs > 0
+      ? ` (${telemetry.duelIgnoredInputs} ${telemetry.duelIgnoredInputs === 1 ? 'toque ignorado' : 'toques ignorados'})`
+      : '';
+  const duelBase = telemetry.duelFalseStart
+    ? telemetry.duelFalseStartByCut
+      ? 'queimou com Corte'
+      : 'queimou largada'
     : telemetry.duelReactionMs !== null
       ? `${telemetry.duelReactionMs} ms`
       : '—';
+  const duelStr = `${duelBase}${ignoredSuffix}`;
 
   const choiceStr =
     telemetry.finalChoice === 'poupou'
@@ -319,6 +341,8 @@ export function createSampleTelemetry(): PlaytestSummarySnapshot {
     parriesLateAvgMs: 70,
     duelReactionMs: 312,
     duelFalseStart: false,
+    duelFalseStartByCut: false,
+    duelIgnoredInputs: 0,
     finalChoice: 'poupou',
     avgFps: 58,
     minFps: 41,

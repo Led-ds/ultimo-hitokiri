@@ -32,6 +32,8 @@ export class TouchControls {
   private readonly guardPointers = new Set<number>();
   private readonly dodgePointers = new Set<number>();
 
+  private enabled = false;
+  private gameplayActive = true;
   private visible = false;
 
   constructor(container: HTMLElement, options: TouchControlsOptions) {
@@ -91,17 +93,34 @@ export class TouchControls {
     return this.visible;
   }
 
-  setVisible(visible: boolean): void {
-    this.visible = visible;
-    this.root.hidden = !visible;
-    if (!visible) {
-      this.clearAllPointers();
-    }
-    this.onVisibilityChange?.(visible);
+  get isEnabled(): boolean {
+    return this.enabled;
+  }
+
+  setVisible(enabled: boolean): void {
+    this.enabled = enabled;
+    this.syncVisibility();
+  }
+
+  // Controles de luta só aparecem nas partes jogáveis (ponte, duelo, Sasaki, laboratório).
+  // Ficam ocultos em cartelas, fala final, escolha, questionário, tela final e galeria.
+  setGameplayActive(active: boolean): void {
+    this.gameplayActive = active;
+    this.syncVisibility();
   }
 
   toggleVisible(): void {
-    this.setVisible(!this.visible);
+    this.setVisible(!this.enabled);
+  }
+
+  private syncVisibility(): void {
+    const nextVisible = this.enabled && this.gameplayActive;
+    this.visible = nextVisible;
+    this.root.hidden = !nextVisible;
+    if (!nextVisible) {
+      this.clearAllPointers();
+    }
+    this.onVisibilityChange?.(nextVisible);
   }
 
   setAttackChargeProgress(progress: number): void {
@@ -137,13 +156,15 @@ export class TouchControls {
   }
 
   private readonly onGlobalPointerDown = (e: PointerEvent): void => {
-    if (e.pointerType === 'touch' && !this.visible) {
+    if (e.pointerType === 'touch' && !this.enabled) {
       this.setVisible(true);
     }
   };
 
   private bindStickEvents(): void {
     this.stickZone.addEventListener('contextmenu', (e) => e.preventDefault());
+    // Bloqueia zoom por duplo toque no Safari iOS sem interferir nos Pointer Events
+    this.stickZone.addEventListener('touchend', (e) => e.preventDefault(), { passive: false });
 
     this.stickZone.addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -196,6 +217,9 @@ export class TouchControls {
 
   private bindButtonEvents(btn: HTMLDivElement, pointerSet: Set<number>): void {
     btn.addEventListener('contextmenu', (e) => e.preventDefault());
+    // Bloqueia zoom por duplo toque no Safari iOS (ex.: toques rápidos no botão Guarda)
+    btn.addEventListener('touchend', (e) => e.preventDefault(), { passive: false });
+    btn.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 
     btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();

@@ -1,8 +1,8 @@
 # M0.2 — Visual de Ren e controles de PC
 
 ## Resumo
-- Avanço: 100% (4 de 4 tarefas concluídas)
-- Última atualização: 2026-12-07 20:12
+- Avanço: 100% (5 de 5 tarefas concluídas)
+- Última atualização: 2026-12-07 20:58
 - Link de teste: https://led-ds.github.io/ultimo-hitokiri/ (Galeria de Poses: https://led-ds.github.io/ultimo-hitokiri/?stage=gallery · Questionário com dados de exemplo: https://led-ds.github.io/ultimo-hitokiri/?stage=feedback)
 
 ## Tarefas
@@ -12,8 +12,23 @@
 | 2 | Controles de teclado e mouse no PC | Concluída | 100% | 0,45 h |
 | 3 | Visual pintado do Sasaki e do guarda | Concluída | 100% | 0,55 h |
 | 4 | Questionário dos testadores no jogo | Concluída | 100% | 0,55 h |
+| 5 | Corrigir zoom do iPhone e sobreposição dos controles | Concluída | 100% | 0,60 h |
 
 ## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 5: Corrigir zoom do iPhone e sobreposição dos controles
+- Problema relatado pelo 1º testador (iPhone Safari, paisagem `805x368`, versão `7135ff5`): zoom acidental ao tocar rapidamente no botão `Guarda`, layout que não recompunha, controles de toque aparecendo por cima da tela final e largada queimada no duelo.
+- O que foi feito:
+  - **Camadas anti-zoom no iPhone:** atualizado `index.html` (`maximum-scale=1, user-scalable=no, viewport-fit=cover`), aplicado `touch-action: none`, `position: fixed`, `height: 100dvh`, `overscroll-behavior: none` e bloqueio de seleção/highlight no `src/style.css` (`touch-action: manipulation` nos botões de telas/overlays), e bloqueio em JS para `gesturestart`/`gesturechange`/`gestureend`, `dblclick` (`src/rendering/viewport.ts`) e `touchend` com `{ passive: false }` nos botões de luta e analógico (`src/input/touchControls.ts`) sem afetar os Pointer Events.
+  - **Recomposição por `visualViewport`:** `ViewportController` agora escuta `resize`, `orientationchange`, `visualViewport.resize` e `visualViewport.scroll`, recompondo `.app` e o canvas a partir de `visualViewport.width`/`height` (e `offsetLeft`/`offsetTop` se `visualViewport.scale > 1`) e respeitando `env(safe-area-inset-*)` nas laterais em paisagem.
+  - **Controles de toque somente durante a luta:** `TouchControls` passou a exigir `enabled && gameplayActive` (controlado via `input.setContext('combat' | 'menu_or_card')`), garantindo que os botões de luta apareçam **apenas** em `BRIDGE_GUARDS`, `REFLEX_DUEL`, `BOSS_FIGHT` (e no Laboratório M0) e fiquem ocultos em cartelas, fala final, escolha, questionário, tela final (`?stage=end`) e Galeria de Poses.
+  - **Duelo de reflexo mais claro:** adicionada fase inicial `INTRO` de `2 s` exibindo *"Espere o sinal vermelho e toque em Corte"* (ou *"aperte J ou clique"* no PC), período inicial de `500 ms` ignorando toques residuais, regra estrita de que **só Corte conta** durante a espera (Guarda, Esquiva e analógico são ignorados sem queimar a largada), e registro separado no questionário (`"queimou com Corte"` e quantidade de toques ignorados).
+  - **Playwright WebKit:** instalado `@playwright/test`, baixado o binário `webkit-2388` e criado o teste E2E `e2e/iphone-safari.spec.ts` + `playwright.config.ts` para `iPhone 13 landscape` (dois toques rápidos no botão `Guarda`, checagem de `visualViewport.scale === 1` e capturas em `docs/capturas/`).
+- O que foi testado e onde:
+  - **Vitest (Node):** `npm test` (**63/63 testes passando** em 16 suítes), `npm run typecheck` e `npm run build` (`42,25 kB` gzip) sem erros.
+  - **WebKit (Playwright) local:** bloqueado na execução porque o sistema operacional deste ambiente não possui a biblioteca nativa `libavif13` (`sudo apt-get install libavif13` necessária para iniciar o WebKit). Portanto, as capturas em `docs/capturas/` não puderam ser geradas localmente e a verificação real em Safari/iPhone permanece pendente de execução em máquina com `libavif13` ou no iPhone real.
+- Arquivos principais alterados:
+  - `index.html`, `src/style.css`, `src/rendering/viewport.ts`, `src/input/touchControls.ts`, `src/input/inputManager.ts`, `src/combat/reflexDuel.ts`, `src/scenes/verticalSliceScene.ts`, `src/feedback/playtestTelemetry.ts`, `src/main.ts`, `playwright.config.ts`, `e2e/iphone-safari.spec.ts`, `tests/sasakiAndDuel.test.ts`, `tests/playtestFeedback.test.ts`
+
 ### 2026-12-07 — Tarefa 4: Questionário dos testadores no jogo
 - O que foi feito:
   - Criado `src/feedback/playtestTelemetry.ts` (`PlaytestTelemetry`, `formatPlaytestReport`, `buildWhatsAppUrl`, `createSampleTelemetry`) para coleta estritamente em memória e sem nenhum dado pessoal: tempo total, quedas por trecho (`guardas da ponte`, `Sasaki fase 1/2/3`), aparos tentados/perfeitos/cedo/tarde com médias em ms, tempo de reação/queima no duelo, escolha final, FPS médio e mínimo em janelas de 1 s, tipo curto de aparelho (`Android`, `iPhone`, `computador` + resolução) e modo de entrada (`Toque` ou `Teclado e mouse`).

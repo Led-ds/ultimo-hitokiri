@@ -121,30 +121,47 @@ describe('Capitão Sasaki (chefe em 3 fases)', () => {
 });
 
 describe('Duelo de reflexo e persistência da escolha', () => {
-  it('gera sinal entre 2 e 5 s, premia reação após o sinal e mostra tempo por 1 s', () => {
+  it('mostra introdução de 2 s, ignora toques iniciais e de outros botões, gera sinal entre 2 e 5 s e mostra tempo por 1 s', () => {
     const duel = new ReflexDuel(() => 0.5); // 3500 ms
+    expect(duel.phase).toBe('INTRO');
     expect(duel.signalDelayMs).toBeGreaterThanOrEqual(REFLEX_DUEL_CONFIG.minWaitMs);
     expect(duel.signalDelayMs).toBeLessThanOrEqual(REFLEX_DUEL_CONFIG.maxWaitMs);
     expect(duel.signalDelayMs).toBe(3500);
 
-    const before = duel.update(3400, false);
+    // Toques nos primeiros 500 ms e durante a intro de 2 s são ignorados e não queimam largada
+    duel.update(250, true, false);
+    duel.update(500, false, true);
+    expect(duel.phase).toBe('INTRO');
+    expect(duel.ignoredInputsCount).toBe(2);
+
+    // Conclui os 2000 ms de introdução -> entra em WAITING_FOR_SIGNAL
+    duel.update(1300, false, false);
+    expect(duel.phase).toBe('WAITING_FOR_SIGNAL');
+
+    // Toque em Guarda/Esquiva/analógico durante a espera é ignorado e NÃO queima a largada
+    const ignored = duel.update(1000, false, true);
+    expect(ignored.resolvedNow).toBe(false);
+    expect(duel.phase).toBe('WAITING_FOR_SIGNAL');
+    expect(duel.ignoredInputsCount).toBe(3);
+
+    const before = duel.update(2400, false, false);
     expect(before.signalJustTriggered).toBe(false);
     expect(duel.phase).toBe('WAITING_FOR_SIGNAL');
 
-    const trigger = duel.update(150, false);
+    const trigger = duel.update(150, false, false);
     expect(trigger.signalJustTriggered).toBe(true);
     expect(duel.phase).toBe('SIGNAL_ACTIVE');
 
-    const react = duel.update(245, true);
+    const react = duel.update(245, true, false);
     expect(react.resolvedNow).toBe(true);
     expect(react.outcome).toBe('player_won');
     expect(duel.reactionMs).toBe(245);
     expect(duel.phase).toBe('SHOWING_RESULT');
 
     // Ainda mostrando após 500 ms; finaliza após 1000 ms
-    duel.update(500, false);
+    duel.update(500, false, false);
     expect(duel.phase).toBe('SHOWING_RESULT');
-    duel.update(550, false);
+    duel.update(550, false, false);
     expect(duel.phase).toBe('FINISHED');
 
     // Resultado aplicado em Sasaki: postura inicial em 50%
@@ -153,11 +170,16 @@ describe('Duelo de reflexo e persistência da escolha', () => {
     expect(sasaki.posture.current).toBe(50);
   });
 
-  it('queima a largada se o jogador cortar antes do sinal e faz Sasaki atacar primeiro', () => {
+  it('queima a largada somente com Corte durante a espera e faz Sasaki atacar primeiro', () => {
     const duel = new ReflexDuel(() => 0.8); // 4400 ms
-    const res = duel.update(1200, true);
+    // Passa pela introdução de 2 s
+    duel.update(2050, false, false);
+    expect(duel.phase).toBe('WAITING_FOR_SIGNAL');
+
+    const res = duel.update(1200, true, false);
     expect(res.resolvedNow).toBe(true);
     expect(res.outcome).toBe('false_start');
+    expect(duel.falseStartByCut).toBe(true);
 
     const sasaki = new SasakiEntity(1320, 400);
     sasaki.startFightFromDuel('false_start');

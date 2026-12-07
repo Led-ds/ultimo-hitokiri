@@ -104,6 +104,7 @@ export class VerticalSliceScene implements Scene {
   private lastChoice: SasakiChoiceValue | null = null;
   private footstepTimerMs = 0;
   private duelCutWasDown = false;
+  private duelOtherWasDown = false;
   private lastRenAttackHitSasakiId = -1;
   private readonly lastRenAttackHitGuardIds = new Map<GuardEntity, number>();
   private readonly lastGuardAttackAppliedIds = new Map<GuardEntity, number>();
@@ -231,6 +232,11 @@ export class VerticalSliceScene implements Scene {
         this.sasaki.reset(1360, getBridgeSurfaceY(1360));
         this.sasaki.receiveHit(999, 0, false);
         this.enterStage('CHOICE');
+      } else if (stageParam === 'end') {
+        this.lastChoice = 'poupou';
+        this.telemetry.recordChoice('poupou');
+        this.enterStage('CARD_END');
+        this.stageElapsedMs = 2000;
       }
     }
   }
@@ -345,6 +351,7 @@ export class VerticalSliceScene implements Scene {
     this.choiceBox.hidden = next !== 'CHOICE';
     this.replayBox.hidden = true;
     this.duelCutWasDown = false;
+    this.duelOtherWasDown = false;
 
     // Contexto de entrada: Espaço = esquiva durante o combate; Espaço/Enter = confirmar nas cartelas/menus
     const isCombatStage =
@@ -507,22 +514,37 @@ export class VerticalSliceScene implements Scene {
         break;
 
       case 'REFLEX_DUEL': {
-        // Reage no instante exato em que o jogador pressiona Corte ou J (sem esperar soltar)
+        // Só Corte conta (J / clique esquerdo / botão Corte). Guarda, Esquiva e analógico são ignorados.
         const cutDownNow =
           frame.attackHoldProgress > 0 || frame.lightAttackPressed || frame.heavyAttackPressed;
         const cutTriggered = cutDownNow && !this.duelCutWasDown;
         this.duelCutWasDown = cutDownNow;
 
+        const otherDownNow =
+          frame.guardPressed ||
+          frame.guardHeld ||
+          frame.dodgePressed ||
+          Math.abs(frame.moveX) > 0.25;
+        const otherTriggered = otherDownNow && !this.duelOtherWasDown;
+        this.duelOtherWasDown = otherDownNow;
+
         if (frame.lightAttackPressed) this.input.consume('lightAttack');
         if (frame.heavyAttackPressed) this.input.consume('heavyAttack');
+        if (frame.guardPressed) this.input.consume('guard');
+        if (frame.dodgePressed) this.input.consume('dodge');
 
-        const duelRes = this.duel.update(dtMs, cutTriggered);
+        const duelRes = this.duel.update(dtMs, cutTriggered, otherTriggered);
         if (duelRes.signalJustTriggered) {
           this.audio.onDuelSignal?.();
           this.camera.triggerShake(3, 100);
         }
         if (duelRes.resolvedNow) {
-          this.telemetry.recordDuelResult(this.duel.reactionMs, duelRes.outcome === 'false_start');
+          this.telemetry.recordDuelResult(
+            this.duel.reactionMs,
+            duelRes.outcome === 'false_start',
+            this.duel.falseStartByCut,
+            this.duel.ignoredInputsCount,
+          );
         }
         if (duelRes.resolvedNow && duelRes.outcome === 'player_won') {
           this.audio.onHeavyHit?.();
@@ -1213,18 +1235,23 @@ export class VerticalSliceScene implements Scene {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
 
-    if (this.duel.phase === 'WAITING_FOR_SIGNAL') {
+    if (this.duel.phase === 'INTRO') {
+      ctx.fillStyle = palette.inkDark;
+      ctx.font = '800 17px Georgia, serif';
+      const prompt = this.input.touch.isEnabled
+        ? 'Espere o sinal vermelho e toque em Corte'
+        : 'Espere o sinal vermelho e aperte J ou clique';
+      ctx.fillText(prompt, cx, safeTop + 6, maxTextW);
+    } else if (this.duel.phase === 'WAITING_FOR_SIGNAL') {
       ctx.fillStyle = palette.inkDark;
       ctx.font = '700 15px Georgia, serif';
       ctx.fillText('DUELO DE REFLEXO — AGUARDE O SINAL...', cx, safeTop, maxTextW);
       ctx.fillStyle = palette.inkMid;
       ctx.font = '600 12px system-ui, sans-serif';
-      ctx.fillText(
-        'Toque CORTE (ou J) assim que o lampejo vermelho surgir',
-        cx,
-        safeTop + 22,
-        maxTextW,
-      );
+      const sub = this.input.touch.isEnabled
+        ? 'Só o botão Corte conta — aguarde o lampejo vermelho'
+        : 'Só J ou clique esquerdo conta — aguarde o lampejo vermelho';
+      ctx.fillText(sub, cx, safeTop + 22, maxTextW);
     } else if (this.duel.phase === 'SIGNAL_ACTIVE') {
       // Lampejo vermelho intenso no centro da área útil
       ctx.fillStyle = 'rgba(165, 43, 43, 0.22)';

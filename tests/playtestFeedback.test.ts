@@ -99,4 +99,23 @@ describe('Questionário dos testadores e telemetria em memória (M0.2)', () => {
     expect(decoded).toContain('Fácil');
     expect(decoded).toContain('Versão: abc1234');
   });
+
+  it('registra separadamente "queimou com Corte" e quantidade de toques ignorados no duelo', () => {
+    const t = new PlaytestTelemetry('iPhone', 805, 368);
+    t.setInputMode('Toque');
+    t.recordDuelResult(-420, true, true, 2);
+    const report = formatPlaytestReport(
+      {
+        funRating: 4,
+        sasakiDifficulty: 'Justa',
+        parryFeel: 'Às vezes',
+        controlsFeel: 'Sim',
+        wouldPlayNext: 'Sim',
+        comment: '',
+      },
+      t.getSnapshot(),
+      '7135ff5',
+    );
+    expect(report).toContain('Duelo: queimou com Corte (2 toques ignorados)');
+  });
 });

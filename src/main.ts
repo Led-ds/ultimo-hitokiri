@@ -54,12 +54,18 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
         verticalSliceScene.restartFullSequence();
       },
     });
+    const openFeedbackWithHideControls = (
+      snapshot: Parameters<FeedbackOverlay['open']>[0],
+    ): void => {
+      input.setContext('menu_or_card');
+      feedbackOverlay.open(snapshot);
+    };
     const verticalSliceScene = new VerticalSliceScene(
       input,
       camera,
       uiRoot,
       soundEngine,
-      (snapshot) => feedbackOverlay.open(snapshot),
+      openFeedbackWithHideControls,
     );
     const labScene = new CombatLabScene(input, camera);
     const poseGalleryScene = new PoseGalleryScene();
@@ -75,9 +81,14 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
           ? labScene
           : verticalSliceScene,
     );
+    if (currentSceneId === 'gallery') {
+      input.setContext('menu_or_card');
+    } else if (currentSceneId === 'lab') {
+      input.setContext('combat');
+    }
 
     if (initialStageParam === 'feedback') {
-      feedbackOverlay.open(createSampleTelemetry());
+      openFeedbackWithHideControls(createSampleTelemetry());
     }
 
     // Destravamento de áudio no primeiro toque/tecla (iPhone + navegadores modernos)
@@ -158,8 +169,10 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
         currentSceneId = sceneId;
         if (sceneId === 'gallery') {
           scenes.setScene(poseGalleryScene);
+          input.setContext('menu_or_card');
         } else if (sceneId === 'lab') {
           scenes.setScene(labScene);
+          input.setContext('combat');
         } else {
           scenes.setScene(verticalSliceScene);
         }

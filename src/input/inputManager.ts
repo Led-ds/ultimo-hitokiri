@@ -39,6 +39,7 @@ export class InputManager {
   setContext(context: InputContextMode): void {
     this.keyboard.setContext(context);
     this.mouse.setEnabled(context === 'combat');
+    this.touch.setGameplayActive(context === 'combat');
   }
 
   attach(): void {

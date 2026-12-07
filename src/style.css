@@ -14,22 +14,29 @@
 html,
 body {
   margin: 0;
+  position: fixed;
+  inset: 0;
   width: 100%;
-  height: 100%;
+  height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
+  touch-action: none;
   background: var(--ink-dark);
   color: var(--ink-dark);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .app {
   position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100dvh;
   overflow: hidden;
+  touch-action: none;
   background: var(--ink-dark);
 }
 
@@ -96,6 +103,7 @@ canvas {
   font-weight: 800;
   letter-spacing: 0.05em;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .debug-panel {
@@ -289,12 +297,16 @@ canvas {
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  padding-bottom: max(42px, env(safe-area-inset-bottom));
+  padding: max(12px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+    max(22px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
 }
 
 .choice-box {
   display: flex;
-  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  max-width: 100%;
   pointer-events: auto;
 }
 
@@ -322,17 +334,19 @@ canvas {
 
 .story-btn {
   pointer-events: auto;
-  min-width: 172px;
-  padding: 14px 26px;
+  min-width: 144px;
+  max-width: 100%;
+  padding: 12px 20px;
   border: 2px solid var(--paper);
   border-radius: 4px;
   background: rgba(23, 23, 23, 0.92);
   color: var(--paper);
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   cursor: pointer;
+  touch-action: manipulation;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
   transition: transform 0.12s ease, background 0.12s ease;
 }
@@ -366,6 +380,7 @@ canvas {
   letter-spacing: 0.05em;
   cursor: pointer;
   pointer-events: auto;
+  touch-action: manipulation;
 }
 
 .sound-toggle.muted {
@@ -431,8 +446,10 @@ canvas {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   pointer-events: auto;
+  touch-action: manipulation;
 }
 
 .feedback-overlay[hidden] {
@@ -494,16 +511,17 @@ canvas {
 
 .feedback-option {
   flex: 1 1 120px;
-  min-height: 48px;
-  padding: 12px 16px;
+  min-height: 44px;
+  padding: 10px 14px;
   border: 2px solid var(--ink-dark);
   border-radius: 4px;
   background: transparent;
   color: var(--ink-dark);
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .feedback-option:active,
@@ -554,22 +572,23 @@ canvas {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 46px;
-  padding: 11px 18px;
+  min-height: 44px;
+  padding: 10px 16px;
   border: 2px solid var(--danger);
   border-radius: 4px;
   background: var(--danger);
   color: var(--paper);
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .feedback-secondary {
-  min-height: 46px;
-  padding: 11px 16px;
+  min-height: 44px;
+  padding: 10px 14px;
   border: 2px solid var(--ink-dark);
   border-radius: 4px;
   background: transparent;
@@ -578,6 +597,7 @@ canvas {
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .feedback-skip {
@@ -588,6 +608,7 @@ canvas {
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .replay-actions {
