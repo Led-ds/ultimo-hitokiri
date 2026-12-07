@@ -2,6 +2,7 @@ import './style.css';
 import { COMBAT_CONFIG } from './combat/config';
 import { GameLoop } from './core/gameLoop';
 import { SceneManager } from './core/scene';
+import { InputManager } from './input/inputManager';
 import { Camera2D } from './rendering/camera';
 import { ViewportController } from './rendering/viewport';
 import { CombatLabScene } from './scenes/combatLabScene';
@@ -20,8 +21,15 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
     const viewport = new ViewportController(appEl, rotEl, stageEl, canvas, camera);
     viewport.attach();
 
+    const input = new InputManager(uiRoot, {
+      toLocalDelta: (dx, dy) => viewport.toLocalDelta(dx, dy),
+      onVisibilityChange: (visible) => viewport.setTouchControlsVisible(visible),
+    });
+    input.attach();
+    viewport.setTouchControlsVisible(input.touch.isVisible);
+
     const scenes = new SceneManager();
-    const labScene = new CombatLabScene();
+    const labScene = new CombatLabScene(input);
     scenes.setScene(labScene);
 
     let activeParryWindowMs = COMBAT_CONFIG.parryPresets[COMBAT_CONFIG.defaultParryPreset];
@@ -34,10 +42,14 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
       onAutoRotateToggle: (enabled) => {
         viewport.setAutoRotate(enabled);
       },
+      onTouchModeToggle: () => {
+        input.touch.toggleVisible();
+      },
     });
 
     const loop = new GameLoop({
       onFixedUpdate: (dtMs) => {
+        input.step(dtMs);
         scenes.updateFixed(dtMs);
         camera.updateEffects(dtMs);
       },

@@ -1,8 +1,8 @@
 # Relatório do laboratório de combate (M0)
 
 ## Resumo
-- Avanço do M0: 25%  (média das 8 tarefas pelo % de cada uma)
-- Última atualização: 2026-12-07 15:03
+- Avanço do M0: 37.5%  (média das 8 tarefas pelo % de cada uma)
+- Última atualização: 2026-12-07 15:05
 - Link de teste: (ainda não publicado — previsto para a Tarefa 8)
 
 ## Tarefas
@@ -10,7 +10,7 @@
 | --- | --- | --- | --- | --- |
 | 1 | Criar projeto TypeScript + Vite + testes | Concluída | 100% | 0,25 h |
 | 2 | Laço de jogo e câmera | Concluída | 100% | 0,40 h |
-| 3 | Controles de toque: analógico + 3 botões | A fazer | 0% | — |
+| 3 | Controles de toque: analógico + 3 botões | Concluída | 100% | 0,50 h |
 | 4 | Máquina de estados de Ren | A fazer | 0% | — |
 | 5 | Guarda inimigo com aviso de ataque + boneco de treino | A fazer | 0% | — |
 | 6 | Postura, congelamento no impacto e tremor | A fazer | 0% | — |
@@ -18,6 +18,27 @@
 | 8 | Publicar o link de teste do laboratório | A fazer | 0% | — |
 
 ## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 3: Controles de toque: analógico + 3 botões
+- O que foi feito:
+  - Criado o formato único de comandos (`src/input/types.ts`) e o processador puro `src/input/commandBuffer.ts` com buffer de tolerância de `100 ms` e distinção entre toque rápido (ataque leve) e segurar `300 ms` (ataque pesado).
+  - Criado `src/input/keyboardInput.ts` (`← →` / `A D`, `J`, `K`, `L`) e `src/input/touchControls.ts` com analógico exclusivamente horizontal à esquerda e 3 botões (`Corte`, `Guarda`, `Esquiva`) à direita, todos a pelo menos `24 px` das bordas e `env(safe-area-inset-*)`.
+  - Implementado multitoque sem perda via Pointer Events (`pointerId` + `setPointerCapture` por controle) e `touch-action: none`, respeitando a rotação CSS para paisagem via `toLocalDelta`.
+  - Criada a fachada `src/input/inputManager.ts` e botão no painel `DEP` para mostrar/ocultar os controles de toque no desktop.
+  - Adicionados testes unitários em `tests/input.test.ts`.
+- Decisões tomadas e por quê:
+  - O ataque leve dispara ao soltar `Corte`/`J` antes de `300 ms`, enquanto o pesado dispara imediatamente ao completar `300 ms` (com anel visual vermelho de carregamento). Isso evita disparar um golpe leve acidental antes de um golpe pesado.
+  - Controles de toque aparecem automaticamente em telas sensíveis ao toque (`pointer: coarse` ou primeiro toque) e podem ser alternados manualmente no painel `DEP` para testes no computador.
+- Problemas encontrados:
+  - Nenhum.
+- Testes: `npm test` (11/11 passando em `config`, `clock` e `input`), `npm run typecheck` e `npm run build` sem erros.
+- Desempenho medido (quadros por segundo, onde): Ainda sem medição no navegador (prevista após montar o combate completo).
+- Arquivos principais alterados:
+  - `src/input/types.ts`, `src/input/commandBuffer.ts`, `src/input/keyboardInput.ts`, `src/input/touchControls.ts`, `src/input/inputManager.ts`
+  - `src/main.ts`, `src/scenes/combatLabScene.ts`, `src/style.css`, `tests/input.test.ts`
+- Como testar (passo a passo para o Alex no celular):
+  - Ainda sem link publicado. Localmente: abrir o painel `DEP`, clicar em "Mostrar/ocultar toque" se estiver no computador, arrastar o analógico horizontal à esquerda e tocar/segurar `Corte`, `Guarda` e `Esquiva` simultaneamente (multitoque). No teclado: `A/D` ou setas, `J`, `K`, `L`.
+- Próximo passo: Tarefa 4 — Máquina de estados de Ren (`IDLE`, `MOVING`, `ATTACK_LIGHT` 1/2/3, `ATTACK_HEAVY`, `GUARD`, `PARRY`, `DODGE`, `RECOVERY`, `STAGGER`, `DEAD`), tabela de interrupções e testes exaustivos sem Canvas.
+
 ### 2026-12-07 — Tarefa 2: Laço de jogo e câmera
 - O que foi feito:
   - Criado `src/core/clock.ts` (`FixedStepClock`) com acumulador de passo fixo em 60 Hz (`16,67 ms`), limite de delta máximo (`100 ms`), pausa limpa e medição de FPS.

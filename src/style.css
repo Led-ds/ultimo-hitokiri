@@ -152,3 +152,131 @@ canvas {
   cursor: pointer;
 }
 
+/* Controles de toque (pelo menos 24 px das bordas, paleta sumi-e, touch-action: none) */
+.touch-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  touch-action: none;
+}
+
+.touch-layer[hidden] {
+  display: none;
+}
+
+.touch-stick-zone {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 42%;
+  height: 56%;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.touch-stick-base {
+  position: absolute;
+  left: max(24px, env(safe-area-inset-left));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  width: 124px;
+  height: 76px;
+  border-radius: 38px;
+  border: 2px solid rgba(23, 23, 23, 0.55);
+  background: rgba(232, 228, 217, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.touch-stick-track {
+  width: 82px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(23, 23, 23, 0.35);
+}
+
+.touch-stick-knob {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(23, 23, 23, 0.82);
+  border: 2px solid var(--paper);
+  box-shadow: 0 2px 8px rgba(23, 23, 23, 0.3);
+}
+
+.touch-stick-knob.idle {
+  transition: transform 0.1s ease-out;
+}
+
+.touch-actions {
+  position: absolute;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  width: 196px;
+  height: 148px;
+  pointer-events: none;
+  touch-action: none;
+}
+
+.touch-btn {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid rgba(23, 23, 23, 0.72);
+  background: rgba(232, 228, 217, 0.62);
+  color: var(--ink-dark);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  touch-action: none;
+  box-shadow: 0 3px 10px rgba(23, 23, 23, 0.2);
+}
+
+.touch-btn.active {
+  background: rgba(23, 23, 23, 0.86);
+  color: var(--paper);
+  transform: scale(0.94);
+}
+
+.touch-btn-cut {
+  right: 0;
+  bottom: 0;
+  width: 82px;
+  height: 82px;
+  border-color: var(--danger);
+}
+
+.touch-btn-cut.active {
+  background: var(--danger);
+  color: var(--paper);
+}
+
+.touch-charge-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 3px solid var(--danger);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.touch-btn-guard {
+  left: 22px;
+  bottom: 4px;
+  width: 70px;
+  height: 70px;
+}
+
+.touch-btn-dodge {
+  right: 68px;
+  top: 0;
+  width: 66px;
+  height: 66px;
+}
+
+
