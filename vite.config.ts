@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  // Caminho relativo garante funcionamento em subdiretórios do GitHub Pages
-  base: './',
+  // Caminho base correspondente ao repositório no GitHub Pages
+  base: '/ultimo-hitokiri/',
   build: {
     target: 'es2022',
     sourcemap: true,
