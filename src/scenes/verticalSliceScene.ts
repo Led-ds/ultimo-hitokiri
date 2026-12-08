@@ -112,6 +112,7 @@ export class VerticalSliceScene implements Scene {
   private fallRecordedForCurrentDeath = false;
   private lastEnemyHitTimeMs = -9999;
   private readonly onOpenFeedback?: (snapshot: PlaytestSummarySnapshot) => void;
+  private readonly onSequenceComplete?: (snapshot: PlaytestSummarySnapshot) => void;
 
   private readonly callouts: FloatingCallout[] = [];
 
@@ -138,12 +139,14 @@ export class VerticalSliceScene implements Scene {
     uiRoot: HTMLElement,
     audio: VerticalSliceAudioHooks = {},
     onOpenFeedback?: (snapshot: PlaytestSummarySnapshot) => void,
+    onSequenceComplete?: (snapshot: PlaytestSummarySnapshot) => void,
   ) {
     this.input = input;
     this.camera = camera;
     this.uiRoot = uiRoot;
     this.audio = audio;
     this.onOpenFeedback = onOpenFeedback;
+    this.onSequenceComplete = onSequenceComplete;
 
     // Overlay DOM limpo para interações de história (escolha, replay, retry)
     this.overlayEl = document.createElement('div');
@@ -434,6 +437,8 @@ export class VerticalSliceScene implements Scene {
         break;
       case 'CARD_END':
         this.audio.onAmbienceChange?.('quiet');
+        this.telemetry.totalDurationMs = this.totalRunElapsedMs;
+        this.onSequenceComplete?.(this.telemetry.getSnapshot());
         break;
     }
   }

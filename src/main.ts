@@ -1,12 +1,8 @@
 import './style.css';
-import {
-  loadAppSettings,
-  saveAppSettings,
-  type AppSettings,
-} from './app/settingsStore';
+import { SaveManager } from './app/saveManager';
+import { type AppSettings } from './app/settingsStore';
 import { SoundEngine } from './audio/soundEngine';
 import { COMBAT_CONFIG } from './combat/config';
-import { loadSasakiChoice } from './combat/reflexDuel';
 import { GameLoop } from './core/gameLoop';
 import { SceneManager } from './core/scene';
 import { createSampleTelemetry } from './feedback/playtestTelemetry';
@@ -36,7 +32,8 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
     const stageParam = query.get('stage');
     const debugEnabled = query.get('debug') === '1';
 
-    let settings: AppSettings = loadAppSettings();
+    const saveManager = new SaveManager();
+    let settings: AppSettings = { ...saveManager.data.settings };
 
     const camera = new Camera2D();
     const viewport = new ViewportController(appEl, rotEl, stageEl, canvas, camera);
@@ -81,6 +78,14 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
       uiRoot,
       soundEngine,
       openFeedbackWithHideControls,
+      (snapshot) => {
+        saveManager.recordVerticalSliceCompletion(
+          snapshot.finalChoice,
+          snapshot.totalDurationMs,
+          snapshot.duelFalseStart ? null : snapshot.duelReactionMs,
+        );
+        appMenus.setHasProgress(saveManager.hasProgress);
+      },
     );
     const labScene = new CombatLabScene(input, camera);
     const poseGalleryScene = new PoseGalleryScene();
@@ -129,9 +134,11 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
     pcHintEl.hidden = true;
     uiRoot.appendChild(pcHintEl);
 
-    const applySettings = (next: AppSettings): void => {
+    const applySettings = (next: AppSettings, persist = true): void => {
       settings = next;
-      saveAppSettings(next);
+      if (persist) {
+        saveManager.updateSettings(next);
+      }
 
       soundEngine.setMusicVolume(next.musicVolume);
       soundEngine.setSfxVolume(next.sfxVolume);
@@ -185,7 +192,7 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
       pauseBtn.hidden = true;
       pcHintEl.hidden = true;
       soundEngine.onAmbienceChange('bridge');
-      appMenus.setHasProgress(loadSasakiChoice() !== null);
+      appMenus.setHasProgress(saveManager.hasProgress);
       appMenus.openTitle();
     };
 
@@ -202,7 +209,7 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
       }
     };
 
-    const appMenus = new AppMenus(uiRoot, settings, loadSasakiChoice() !== null, {
+    const appMenus = new AppMenus(uiRoot, settings, saveManager.hasProgress, {
       onPlay: () => {
         soundEngine.unlock();
         startVerticalSlice();
@@ -219,6 +226,23 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
       onReturnToTitle: () => openTitleScreen(),
       onSettingsChange: (next) => applySettings(next),
       onCheckUpdate: async () => 'Você já está na versão mais recente.',
+      onExportSaveCode: () => saveManager.exportCode(),
+      onImportSaveCode: (code) => {
+        const res = saveManager.importCode(code);
+        if (res.ok) {
+          applySettings(res.data.settings, false);
+          appMenus.setSettings(res.data.settings);
+          appMenus.setHasProgress(saveManager.hasProgress);
+        }
+        return { ok: res.ok, message: res.message };
+      },
+    });
+
+    // Sincroniza de forma assíncrona com o espelho em IndexedDB (escolhe a cópia mais recente)
+    void saveManager.syncFromLatest().then((latest) => {
+      applySettings(latest.settings, false);
+      appMenus.setSettings(latest.settings);
+      appMenus.setHasProgress(saveManager.hasProgress);
     });
 
     pauseBtn.addEventListener('click', () => {

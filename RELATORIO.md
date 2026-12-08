@@ -1,20 +1,32 @@
 # M1 — Infraestrutura do app
 
 ## Resumo
-- Avanço do M1: 20% (1 de 5 tarefas concluídas)
-- Última atualização: 2026-12-07 21:18
+- Avanço do M1: 40% (2 de 5 tarefas concluídas)
+- Última atualização: 2026-12-07 21:33
 - Link de teste: https://led-ds.github.io/ultimo-hitokiri/
 
 ## Tarefas
 | # | Tarefa | Status | % concluído | Horas gastas (estimativa) |
 | --- | --- | --- | --- | --- |
 | 1 | Menus, pausa e Ajustes | Concluída | 100% | 0,55 h |
-| 2 | Salvamento e código de salvamento | Pendente | 0% | — |
+| 2 | Salvamento e código de salvamento | Concluída | 100% | 0,55 h |
 | 3 | PWA: manifesto, service worker, instalação e offline | Pendente | 0% | — |
 | 4 | Rotação automática e áreas seguras do iPhone | Pendente | 0% | — |
 | 5 | Contador de acessos anônimo | Pendente | 0% | — |
 
 ## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 2: Salvamento e código de salvamento
+- O que foi feito:
+  - Criado `src/app/saveManager.ts` (`SaveManager`, `migrateSaveData`, `encodeSaveCode`, `decodeSaveCode`, `createIndexedDbMirror`):
+    - Objeto único salvo com versão de formato (`schemaVersion: 2`), progresso (`completedJourneys`, `completedStages`), escolhas (`escolhas.j1_sasaki` e futuras), recordes (`bestDuelReactionMs`, `fastestClearMs`, `totalCompletions`) e ajustes.
+    - Espelhamento automático em `localStorage` (`uh.save.v1`) e `IndexedDB` (`ultimo_hitokiri_db`), carregando sempre a cópia mais recente (`updatedAtMs`) para proteger o progresso contra limpeza do Safari.
+    - Migração transparente de dados pré-M1 (`escolhas.j1_sasaki`, `uh.settings.v1`) e de formato v1 para v2.
+    - **Código de salvamento** em Ajustes (`UH1-<base64url>.<checksum FNV-1a>`): **Copiar código** gera o texto curto e **Colar código** valida integridade e recusa códigos corrompidos/inválidos com mensagem clara.
+  - Adicionados 3 testes unitários em `tests/saveManager.test.ts` (salvar/carregar cópia mais recente, migração v1→v2, código válido e recusa de código adulterado/inválido).
+- Testes: `npm test` (68/68 passando em 18 suítes), `npm run typecheck` e `npm run build` sem erros.
+- Arquivos principais alterados:
+  - `src/app/saveManager.ts`, `src/scenes/verticalSliceScene.ts`, `src/main.ts`, `tests/saveManager.test.ts`
+
 ### 2026-12-07 — Tarefa 1: Menus, pausa e Ajustes
 - O que foi feito:
   - Criada a cena de tela inicial `src/scenes/titleScene.ts` (ponte na chuva com Ren pintado ao fundo) e os overlays em `src/ui/appMenus.ts` no estilo do jogo (papel `#E8E4D9`, tinta `#171717`, vermelho `#A52B2B` só no botão principal, botões grandes para o polegar):
