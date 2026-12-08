@@ -1,4 +1,5 @@
 import './style.css';
+import { AnonymousAnalytics } from './app/analytics';
 import { PwaManager } from './app/pwaManager';
 import { SaveManager } from './app/saveManager';
 import { type AppSettings } from './app/settingsStore';
@@ -57,7 +58,14 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
     const scenes = new SceneManager();
     const soundEngine = new SoundEngine();
     const filmOverlay = new FilmGrainOverlay();
-    const pwaManager = new PwaManager(uiRoot);
+    const analytics = new AnonymousAnalytics();
+    analytics.track('app_open');
+
+    const pwaManager = new PwaManager(uiRoot, {
+      onInstalled: () => {
+        analytics.track('app_installed');
+      },
+    });
     pwaManager.init();
     const titleScene = new TitleScene(camera);
 
@@ -72,6 +80,7 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
     ): void => {
       input.setContext('menu_or_card');
       pauseBtn.hidden = true;
+      analytics.track('feedback_opened');
       feedbackOverlay.open(snapshot);
     };
 
@@ -82,6 +91,7 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
       soundEngine,
       openFeedbackWithHideControls,
       (snapshot) => {
+        analytics.track('slice_finished');
         saveManager.recordVerticalSliceCompletion(
           snapshot.finalChoice,
           snapshot.totalDurationMs,
@@ -96,6 +106,9 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
             }
           }, 2600);
         }
+      },
+      () => {
+        analytics.track('duel_reached');
       },
     );
     const labScene = new CombatLabScene(input, camera);
@@ -211,6 +224,7 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
       userPaused = false;
       soundEngine.setPagePaused(visibilityPaused);
       appMenus.close();
+      analytics.track('play_start');
       currentSceneId = 'slice';
       scenes.setScene(verticalSliceScene);
       pauseBtn.hidden = false;

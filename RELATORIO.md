@@ -1,8 +1,8 @@
 # M1 — Infraestrutura do app
 
 ## Resumo
-- Avanço do M1: 80% (4 de 5 tarefas concluídas)
-- Última atualização: 2026-12-07 22:32
+- Avanço do M1: 100% (5 de 5 tarefas concluídas)
+- Última atualização: 2026-12-07 23:24
 - Link de teste: https://led-ds.github.io/ultimo-hitokiri/
 
 ## Tarefas
@@ -12,9 +12,19 @@
 | 2 | Salvamento e código de salvamento | Concluída | 100% | 0,55 h |
 | 3 | PWA: manifesto, service worker, instalação e offline | Concluída | 100% | 0,65 h |
 | 4 | Rotação automática e áreas seguras do iPhone | Concluída | 100% | 0,40 h |
-| 5 | Contador de acessos anônimo | Pendente | 0% | — |
+| 5 | Contador de acessos anônimo | Concluída | 100% | 0,35 h |
 
 ## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 5: Contador de acessos anônimo
+- O que foi feito:
+  - Criado `src/app/analytics.ts` (`AnonymousAnalytics`, `isDoNotTrackEnabled`, `buildGoatCounterEventUrl`) integrado ao **GoatCounter** (sem cookies, sem script externo e sem nenhum dado pessoal).
+  - Lê o código do site de `VITE_GOATCOUNTER_CODE`; quando vazio, permanece 100% desligado (zero requisições). Respeita `navigator.doNotTrack`, `window.doNotTrack` e `Global Privacy Control`.
+  - Instrumentados os 6 eventos anônimos em `src/main.ts` e `src/scenes/verticalSliceScene.ts`: `app_open`, `play_start`, `duel_reached`, `slice_finished`, `feedback_opened` e `app_installed`.
+  - Adicionados 3 testes unitários em `tests/analytics.test.ts`.
+- Testes: `npm test` (74/74 passando em 20 suítes), `npm run typecheck` e `npm run build` sem erros.
+- Arquivos principais alterados:
+  - `src/app/analytics.ts`, `src/scenes/verticalSliceScene.ts`, `src/main.ts`, `tests/analytics.test.ts`
+
 ### 2026-12-07 — Tarefa 4: Rotação automática e áreas seguras do iPhone
 - O que foi feito:
   - Revisados os novos menus (`app-menu-layer`, `title-panel`, `menu-card`, `pause-trigger`, `sound-toggle`, `update-banner`) com respeito integral a `env(safe-area-inset-*)` nas laterais e rolagem interna suave em telas baixas/instaladas (`-webkit-overflow-scrolling: touch`, `max-height: calc(100% - 8px)`).
@@ -60,7 +70,8 @@
   - `src/app/settingsStore.ts`, `src/audio/soundEngine.ts`, `src/input/touchControls.ts`, `src/scenes/titleScene.ts`, `src/ui/appMenus.ts`, `src/main.ts`, `src/style.css`, `tests/appSettings.test.ts`
 
 ## Pendências para o Alex (M1)
-- Em andamento — serão consolidadas ao final da Tarefa 5.
+- **Conta GoatCounter (`VITE_GOATCOUNTER_CODE`):** criar uma conta gratuita em https://www.goatcounter.com/, escolher o código do site (ex.: `ultimo-hitokiri`) e cadastrar `VITE_GOATCOUNTER_CODE` nas variáveis do repositório (**Settings → Secrets and variables → Actions → Variables**) para ativar o contador anônimo no próximo deploy. Até lá, ele permanece completamente desligado.
+- **Confirmação em iPhone físico instalado (Tela de Início):** validar no aparelho real a instalação via *Compartilhar → Adicionar à Tela de Início*, o modo tela cheia sem barra do Safari e a abertura offline no modo avião.
 
 ---
 

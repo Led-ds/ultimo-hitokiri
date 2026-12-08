@@ -113,6 +113,7 @@ export class VerticalSliceScene implements Scene {
   private lastEnemyHitTimeMs = -9999;
   private readonly onOpenFeedback?: (snapshot: PlaytestSummarySnapshot) => void;
   private readonly onSequenceComplete?: (snapshot: PlaytestSummarySnapshot) => void;
+  private readonly onDuelReached?: () => void;
 
   private readonly callouts: FloatingCallout[] = [];
 
@@ -140,6 +141,7 @@ export class VerticalSliceScene implements Scene {
     audio: VerticalSliceAudioHooks = {},
     onOpenFeedback?: (snapshot: PlaytestSummarySnapshot) => void,
     onSequenceComplete?: (snapshot: PlaytestSummarySnapshot) => void,
+    onDuelReached?: () => void,
   ) {
     this.input = input;
     this.camera = camera;
@@ -147,6 +149,7 @@ export class VerticalSliceScene implements Scene {
     this.audio = audio;
     this.onOpenFeedback = onOpenFeedback;
     this.onSequenceComplete = onSequenceComplete;
+    this.onDuelReached = onDuelReached;
 
     // Overlay DOM limpo para interações de história (escolha, replay, retry)
     this.overlayEl = document.createElement('div');
@@ -394,6 +397,7 @@ export class VerticalSliceScene implements Scene {
         );
         this.environment.setWindStrength(1.65);
         this.audio.onAmbienceChange?.('duel');
+        this.onDuelReached?.();
         break;
       }
       case 'BOSS_FIGHT':

@@ -35,6 +35,8 @@ jobs:
         run: npm test && npm run typecheck
 
       - name: Gerar build de produção
+        env:
+          VITE_GOATCOUNTER_CODE: ${{ vars.VITE_GOATCOUNTER_CODE }}
         run: npm run build
 
       - name: Instalar Playwright WebKit (motor Safari)
