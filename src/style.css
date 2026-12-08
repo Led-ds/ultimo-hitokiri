@@ -905,6 +905,62 @@ canvas {
   color: var(--ink-mid);
 }
 
+/* Aviso discreto de atualização do PWA */
+.update-banner {
+  position: absolute;
+  left: 50%;
+  top: max(10px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  background: var(--ink-dark);
+  color: var(--paper);
+  border: 1.5px solid var(--paper);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: auto;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
+.update-banner-btn {
+  padding: 4px 10px;
+  border: none;
+  border-radius: 4px;
+  background: var(--danger);
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* Convite de instalação após terminar a fatia vertical */
+.install-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 42;
+  background: rgba(23, 23, 23, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(12px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.install-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-dark);
+}
+
+
 
 
 

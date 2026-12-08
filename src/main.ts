@@ -1,4 +1,5 @@
 import './style.css';
+import { PwaManager } from './app/pwaManager';
 import { SaveManager } from './app/saveManager';
 import { type AppSettings } from './app/settingsStore';
 import { SoundEngine } from './audio/soundEngine';
@@ -56,6 +57,8 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
     const scenes = new SceneManager();
     const soundEngine = new SoundEngine();
     const filmOverlay = new FilmGrainOverlay();
+    const pwaManager = new PwaManager(uiRoot);
+    pwaManager.init();
     const titleScene = new TitleScene(camera);
 
     const feedbackOverlay = new FeedbackOverlay(uiRoot, {
@@ -85,6 +88,14 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
           snapshot.duelFalseStart ? null : snapshot.duelReactionMs,
         );
         appMenus.setHasProgress(saveManager.hasProgress);
+        // Convite de instalação somente após terminar a fatia vertical (nunca antes de jogar)
+        if (!stageParam) {
+          window.setTimeout(() => {
+            if (!feedbackOverlay.isOpen && currentSceneId === 'slice' && verticalSliceScene.stage === 'CARD_END') {
+              pwaManager.showInstallPromptAfterFinish();
+            }
+          }, 2600);
+        }
       },
     );
     const labScene = new CombatLabScene(input, camera);
@@ -225,7 +236,7 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
       },
       onReturnToTitle: () => openTitleScreen(),
       onSettingsChange: (next) => applySettings(next),
-      onCheckUpdate: async () => 'Você já está na versão mais recente.',
+      onCheckUpdate: () => pwaManager.checkForUpdates(),
       onExportSaveCode: () => saveManager.exportCode(),
       onImportSaveCode: (code) => {
         const res = saveManager.importCode(code);

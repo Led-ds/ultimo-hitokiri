@@ -1,8 +1,8 @@
 # M1 — Infraestrutura do app
 
 ## Resumo
-- Avanço do M1: 40% (2 de 5 tarefas concluídas)
-- Última atualização: 2026-12-07 21:33
+- Avanço do M1: 60% (3 de 5 tarefas concluídas)
+- Última atualização: 2026-12-07 22:28
 - Link de teste: https://led-ds.github.io/ultimo-hitokiri/
 
 ## Tarefas
@@ -10,11 +10,22 @@
 | --- | --- | --- | --- | --- |
 | 1 | Menus, pausa e Ajustes | Concluída | 100% | 0,55 h |
 | 2 | Salvamento e código de salvamento | Concluída | 100% | 0,55 h |
-| 3 | PWA: manifesto, service worker, instalação e offline | Pendente | 0% | — |
+| 3 | PWA: manifesto, service worker, instalação e offline | Concluída | 100% | 0,65 h |
 | 4 | Rotação automática e áreas seguras do iPhone | Pendente | 0% | — |
 | 5 | Contador de acessos anônimo | Pendente | 0% | — |
 
 ## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 3: PWA: manifesto, service worker, instalação e offline
+- O que foi feito:
+  - Instalado e configurado `vite-plugin-pwa` em `vite.config.ts`: manifesto com `name: "O Último Hitokiri"`, `short_name: "Hitokiri"`, `display: "fullscreen"` (com `display_override: ["fullscreen", "standalone"]`), `orientation: "landscape"`, cores `#171717` / `#E8E4D9`, `start_url` e `scope` em `/ultimo-hitokiri/`.
+  - Criado script `scripts/generateIcons.mjs` (Node puro, sem imagens de terceiros) gerando os ícones PNG a partir da silhueta da cabeça e coque do Ren pintado sobre o papel `#E8E4D9`: `icon-192.png`, `icon-512.png`, `icon-192-maskable.png`, `icon-512-maskable.png` e `apple-touch-icon-180.png` (referenciado em `index.html`).
+  - Configurado Service Worker (`generateSW`, `registerType: 'prompt'`) com precache completo do jogo (`17` entradas / `214,52 KiB`), `NetworkFirst` para navegação (`index.html`) e cache versionado pelo hash do commit (`cleanupOutdatedCaches: true`).
+  - Criado `src/app/pwaManager.ts` com aviso discreto **"Nova versão disponível · Atualizar"**, integração com o botão **Verificar atualização** nos Ajustes e convite de instalação exibido somente após terminar a fatia vertical (com fluxos específicos para Android/Chrome via `beforeinstallprompt`, iPhone/Safari com instrução ilustrada e navegador interno do Instagram/WhatsApp com botão **Copiar link**, sempre com opção **"Agora não"**).
+  - Adicionados testes unitários em `tests/pwaManager.test.ts`.
+- Testes: `npm test` (71/71 passando em 19 suítes), `npm run typecheck` e `npm run build` (gerando `dist/manifest.webmanifest` e `dist/sw.js`) sem erros.
+- Arquivos principais alterados:
+  - `vite.config.ts`, `index.html`, `scripts/generateIcons.mjs`, `public/icons/*.png`, `src/app/pwaManager.ts`, `src/vite-env.d.ts`, `src/main.ts`, `src/style.css`, `tests/pwaManager.test.ts`, `package.json`, `package-lock.json`
+
 ### 2026-12-07 — Tarefa 2: Salvamento e código de salvamento
 - O que foi feito:
   - Criado `src/app/saveManager.ts` (`SaveManager`, `migrateSaveData`, `encodeSaveCode`, `decodeSaveCode`, `createIndexedDbMirror`):
