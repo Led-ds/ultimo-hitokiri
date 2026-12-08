@@ -1,6 +1,12 @@
 import './style.css';
+import {
+  loadAppSettings,
+  saveAppSettings,
+  type AppSettings,
+} from './app/settingsStore';
 import { SoundEngine } from './audio/soundEngine';
 import { COMBAT_CONFIG } from './combat/config';
+import { loadSasakiChoice } from './combat/reflexDuel';
 import { GameLoop } from './core/gameLoop';
 import { SceneManager } from './core/scene';
 import { createSampleTelemetry } from './feedback/playtestTelemetry';
@@ -11,7 +17,9 @@ import { FilmGrainOverlay } from './rendering/filmGrainOverlay';
 import { ViewportController } from './rendering/viewport';
 import { CombatLabScene } from './scenes/combatLabScene';
 import { PoseGalleryScene } from './scenes/poseGalleryScene';
+import { TitleScene } from './scenes/titleScene';
 import { VerticalSliceScene } from './scenes/verticalSliceScene';
+import { AppMenus } from './ui/appMenus';
 import { DebugPanel } from './ui/debugPanel';
 import { FeedbackOverlay } from './ui/feedbackOverlay';
 
@@ -24,8 +32,15 @@ const uiRoot = document.getElementById('uiRoot');
 if (appEl && rotEl && stageEl && canvas && uiRoot) {
   const ctx = canvas.getContext('2d');
   if (ctx) {
+    const query = new URLSearchParams(window.location.search);
+    const stageParam = query.get('stage');
+    const debugEnabled = query.get('debug') === '1';
+
+    let settings: AppSettings = loadAppSettings();
+
     const camera = new Camera2D();
     const viewport = new ViewportController(appEl, rotEl, stageEl, canvas, camera);
+    viewport.setAutoRotate(settings.autoRotateLandscape);
     viewport.attach();
 
     const input = new InputManager(
@@ -38,28 +53,28 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
     );
     input.attach();
 
-    // No computador (pointer: fine), esconde controles de toque e mostra dica discreta de teclas
     const isFinePointer =
       typeof window.matchMedia === 'function' && window.matchMedia('(pointer: fine)').matches;
-    if (isFinePointer && input.touch.isVisible) {
-      input.touch.setVisible(false);
-    }
-    viewport.setTouchControlsVisible(input.touch.isVisible);
 
     const scenes = new SceneManager();
     const soundEngine = new SoundEngine();
     const filmOverlay = new FilmGrainOverlay();
+    const titleScene = new TitleScene(camera);
+
     const feedbackOverlay = new FeedbackOverlay(uiRoot, {
       onReplay: () => {
-        verticalSliceScene.restartFullSequence();
+        startVerticalSlice();
       },
     });
+
     const openFeedbackWithHideControls = (
       snapshot: Parameters<FeedbackOverlay['open']>[0],
     ): void => {
       input.setContext('menu_or_card');
+      pauseBtn.hidden = true;
       feedbackOverlay.open(snapshot);
     };
+
     const verticalSliceScene = new VerticalSliceScene(
       input,
       camera,
@@ -70,26 +85,11 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
     const labScene = new CombatLabScene(input, camera);
     const poseGalleryScene = new PoseGalleryScene();
 
-    // Suporte aos atalhos ?stage=gallery, ?stage=lab e ?stage=feedback na URL
-    const initialStageParam = new URLSearchParams(window.location.search).get('stage');
-    let currentSceneId =
-      initialStageParam === 'gallery' ? 'gallery' : initialStageParam === 'lab' ? 'lab' : 'slice';
-    scenes.setScene(
-      currentSceneId === 'gallery'
-        ? poseGalleryScene
-        : currentSceneId === 'lab'
-          ? labScene
-          : verticalSliceScene,
-    );
-    if (currentSceneId === 'gallery') {
-      input.setContext('menu_or_card');
-    } else if (currentSceneId === 'lab') {
-      input.setContext('combat');
-    }
-
-    if (initialStageParam === 'feedback') {
-      openFeedbackWithHideControls(createSampleTelemetry());
-    }
+    let currentSceneId: 'title' | 'slice' | 'lab' | 'gallery' = 'title';
+    let visibilityPaused = false;
+    let userPaused = false;
+    let lastMeasuredFps = 60;
+    let pcHintRemainingMs = isFinePointer ? 8000 : 0;
 
     // Destravamento de áudio no primeiro toque/tecla (iPhone + navegadores modernos)
     const unlockOnce = (): void => {
@@ -98,7 +98,16 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
     window.addEventListener('pointerdown', unlockOnce, { passive: true });
     window.addEventListener('keydown', unlockOnce, { passive: true });
 
-    // Botão compacto para ligar/desligar som ao lado de DEP
+    // Botão discreto de Pausa no canto superior direito durante a luta
+    const pauseBtn = document.createElement('button');
+    pauseBtn.type = 'button';
+    pauseBtn.className = 'pause-trigger';
+    pauseBtn.textContent = 'II';
+    pauseBtn.setAttribute('aria-label', 'Pausar jogo');
+    pauseBtn.hidden = true;
+    uiRoot.appendChild(pauseBtn);
+
+    // Botão compacto para ligar/desligar som
     const soundBtn = document.createElement('button');
     soundBtn.type = 'button';
     soundBtn.className = 'sound-toggle';
@@ -112,91 +121,218 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
     });
     uiRoot.appendChild(soundBtn);
 
-    let activeParryWindowMs = COMBAT_CONFIG.parryPresets[COMBAT_CONFIG.defaultParryPreset];
-    let visibilityPaused = false;
-    let userPaused = false;
-    let lastMeasuredFps = 60;
-    let pcHintRemainingMs = isFinePointer ? 8000 : 0;
-
-    // Dica discreta de teclas no canto no PC (8 s no começo e durante a pausa)
+    // Dica discreta de teclas no canto no PC (8 s no começo da luta e durante a pausa)
     const pcHintEl = document.createElement('div');
     pcHintEl.className = 'pc-keys-hint';
     pcHintEl.textContent =
       'A/D ou ←/→: andar · Esq/J: ataque (segurar: pesado) · Dir/K: aparo/defesa · Espaço/Shift/L: esquiva · Esc/P: pausa';
-    pcHintEl.hidden = !isFinePointer || input.touch.isVisible;
+    pcHintEl.hidden = true;
     uiRoot.appendChild(pcHintEl);
 
-    // Overlay de pausa (Esc ou P)
-    const pauseOverlay = document.createElement('div');
-    pauseOverlay.className = 'pause-overlay';
-    pauseOverlay.hidden = true;
-    const pauseTitle = document.createElement('h2');
-    pauseTitle.className = 'pause-title';
-    pauseTitle.textContent = 'PAUSADO';
-    const resumeBtn = document.createElement('button');
-    resumeBtn.type = 'button';
-    resumeBtn.className = 'story-btn';
-    resumeBtn.textContent = 'Continuar (Esc / P)';
-    pauseOverlay.append(pauseTitle, resumeBtn);
-    uiRoot.appendChild(pauseOverlay);
+    const applySettings = (next: AppSettings): void => {
+      settings = next;
+      saveAppSettings(next);
 
-    const setUserPaused = (next: boolean): void => {
+      soundEngine.setMusicVolume(next.musicVolume);
+      soundEngine.setSfxVolume(next.sfxVolume);
+
+      const reduced = next.filmEffects === 'reduced';
+      filmOverlay.setReducedEffects(reduced);
+      verticalSliceScene.setReducedEffects(reduced);
+      titleScene.setReducedEffects(reduced);
+
+      const parryMs = COMBAT_CONFIG.parryPresets[next.parryPreset];
+      labScene.setParryWindowMs(parryMs);
+      verticalSliceScene.setParryWindowMs(parryMs);
+
+      input.touch.setMode(next.touchControlsMode);
+      viewport.setAutoRotate(next.autoRotateLandscape);
+      viewport.setTouchControlsVisible(input.touch.isVisible);
+    };
+
+    const setPaused = (next: boolean): void => {
       userPaused = next;
-      pauseOverlay.hidden = !userPaused;
       soundEngine.setPagePaused(visibilityPaused || userPaused);
-      if (isFinePointer && !input.touch.isVisible) {
-        pcHintEl.hidden = !userPaused && pcHintRemainingMs <= 0;
+      if (userPaused) {
+        input.setContext('menu_or_card');
+        appMenus.openPause();
+        if (isFinePointer && !input.touch.isVisible) {
+          pcHintEl.hidden = false;
+        }
+      } else {
+        appMenus.close();
+        if (currentSceneId === 'slice') {
+          const isCombat =
+            verticalSliceScene.stage === 'BRIDGE_GUARDS' ||
+            verticalSliceScene.stage === 'REFLEX_DUEL' ||
+            verticalSliceScene.stage === 'BOSS_FIGHT';
+          input.setContext(isCombat ? 'combat' : 'menu_or_card');
+        } else if (currentSceneId === 'lab') {
+          input.setContext('combat');
+        }
+        if (pcHintRemainingMs <= 0) {
+          pcHintEl.hidden = true;
+        }
       }
     };
 
-    resumeBtn.addEventListener('click', () => setUserPaused(false));
-    window.addEventListener('keydown', (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
-      if (isPauseToggleKey(e.code)) {
-        e.preventDefault();
-        setUserPaused(!userPaused);
+    const openTitleScreen = (): void => {
+      userPaused = false;
+      soundEngine.setPagePaused(visibilityPaused);
+      currentSceneId = 'title';
+      scenes.setScene(titleScene);
+      input.setContext('menu_or_card');
+      pauseBtn.hidden = true;
+      pcHintEl.hidden = true;
+      soundEngine.onAmbienceChange('bridge');
+      appMenus.setHasProgress(loadSasakiChoice() !== null);
+      appMenus.openTitle();
+    };
+
+    const startVerticalSlice = (): void => {
+      userPaused = false;
+      soundEngine.setPagePaused(visibilityPaused);
+      appMenus.close();
+      currentSceneId = 'slice';
+      scenes.setScene(verticalSliceScene);
+      pauseBtn.hidden = false;
+      if (isFinePointer) {
+        pcHintRemainingMs = 8000;
+        pcHintEl.hidden = input.touch.isVisible;
+      }
+    };
+
+    const appMenus = new AppMenus(uiRoot, settings, loadSasakiChoice() !== null, {
+      onPlay: () => {
+        soundEngine.unlock();
+        startVerticalSlice();
+      },
+      onResume: () => setPaused(false),
+      onRestart: () => {
+        userPaused = false;
+        soundEngine.setPagePaused(visibilityPaused);
+        appMenus.close();
+        if (currentSceneId === 'slice') {
+          verticalSliceScene.restartFullSequence();
+        }
+      },
+      onReturnToTitle: () => openTitleScreen(),
+      onSettingsChange: (next) => applySettings(next),
+      onCheckUpdate: async () => 'Você já está na versão mais recente.',
+    });
+
+    pauseBtn.addEventListener('click', () => {
+      if (currentSceneId === 'slice' || currentSceneId === 'lab') {
+        setPaused(!userPaused);
       }
     });
 
-    const debugPanel = new DebugPanel(uiRoot, {
-      sceneOptions: [
-        { id: 'slice', label: 'Fatia vertical (M0.1)' },
-        { id: 'lab', label: 'Laboratório M0' },
-        { id: 'gallery', label: 'Galeria de Poses' },
-      ],
-      initialSceneId: currentSceneId,
-      onSceneChange: (sceneId) => {
-        currentSceneId = sceneId;
-        if (sceneId === 'gallery') {
-          scenes.setScene(poseGalleryScene);
-          input.setContext('menu_or_card');
-        } else if (sceneId === 'lab') {
-          scenes.setScene(labScene);
-          input.setContext('combat');
-        } else {
-          scenes.setScene(verticalSliceScene);
+    window.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+      if (e.target instanceof HTMLTextAreaElement) return;
+      if (isPauseToggleKey(e.code) && !feedbackOverlay.isOpen) {
+        if (currentSceneId === 'slice' || currentSceneId === 'lab') {
+          e.preventDefault();
+          setPaused(!userPaused);
+        } else if (appMenus.currentView === 'settings' || appMenus.currentView === 'about') {
+          e.preventDefault();
+          appMenus.openTitle();
         }
-      },
-      onParryPresetChange: (preset) => {
-        activeParryWindowMs = COMBAT_CONFIG.parryPresets[preset];
-        labScene.setParryWindowMs(activeParryWindowMs);
-        verticalSliceScene.setParryWindowMs(activeParryWindowMs);
-      },
-      onAutoRotateToggle: (enabled) => {
-        viewport.setAutoRotate(enabled);
-      },
-      onReducedEffectsToggle: (reduced) => {
-        filmOverlay.setReducedEffects(reduced);
-        verticalSliceScene.setReducedEffects(reduced);
-      },
-      onTouchModeToggle: () => {
-        input.touch.toggleVisible();
-      },
+      }
     });
+
+    // Painel DEP aparece SOMENTE quando ?debug=1 estiver na URL
+    let debugPanel: DebugPanel | null = null;
+    if (debugEnabled) {
+      uiRoot.classList.add('has-debug');
+      debugPanel = new DebugPanel(uiRoot, {
+        sceneOptions: [
+          { id: 'title', label: 'Menu inicial' },
+          { id: 'slice', label: 'Fatia vertical (M0.1)' },
+          { id: 'lab', label: 'Laboratório M0' },
+          { id: 'gallery', label: 'Galeria de Poses' },
+        ],
+        initialSceneId: currentSceneId,
+        onSceneChange: (sceneId) => {
+          if (sceneId === 'title') {
+            openTitleScreen();
+          } else if (sceneId === 'gallery') {
+            appMenus.close();
+            currentSceneId = 'gallery';
+            scenes.setScene(poseGalleryScene);
+            input.setContext('menu_or_card');
+            pauseBtn.hidden = true;
+          } else if (sceneId === 'lab') {
+            appMenus.close();
+            currentSceneId = 'lab';
+            scenes.setScene(labScene);
+            input.setContext('combat');
+            pauseBtn.hidden = false;
+          } else {
+            startVerticalSlice();
+          }
+        },
+        onParryPresetChange: (preset) => {
+          applySettings({ ...settings, parryPreset: preset });
+          appMenus.setSettings(settings);
+        },
+        onAutoRotateToggle: (enabled) => {
+          applySettings({ ...settings, autoRotateLandscape: enabled });
+          appMenus.setSettings(settings);
+        },
+        onReducedEffectsToggle: (reduced) => {
+          applySettings({ ...settings, filmEffects: reduced ? 'reduced' : 'normal' });
+          appMenus.setSettings(settings);
+        },
+        onTouchModeToggle: () => {
+          const nextMode = input.touch.isEnabled ? 'never' : 'always';
+          applySettings({ ...settings, touchControlsMode: nextMode });
+          appMenus.setSettings(settings);
+        },
+      });
+    }
+
+    // Aplica ajustes salvos antes de abrir a cena inicial
+    applySettings(settings);
+
+    // Roteamento inicial por query string (?stage=...) ou Menu Inicial por padrão
+    if (stageParam === 'gallery') {
+      currentSceneId = 'gallery';
+      scenes.setScene(poseGalleryScene);
+      input.setContext('menu_or_card');
+    } else if (stageParam === 'lab') {
+      currentSceneId = 'lab';
+      scenes.setScene(labScene);
+      input.setContext('combat');
+      pauseBtn.hidden = false;
+    } else if (
+      stageParam === 'duel' ||
+      stageParam === 'speech' ||
+      stageParam === 'choice' ||
+      stageParam === 'end'
+    ) {
+      currentSceneId = 'slice';
+      scenes.setScene(verticalSliceScene);
+      pauseBtn.hidden = stageParam === 'end' || stageParam === 'choice';
+    } else if (stageParam === 'feedback') {
+      currentSceneId = 'title';
+      scenes.setScene(titleScene);
+      openFeedbackWithHideControls(createSampleTelemetry());
+    } else if (stageParam === 'pause') {
+      currentSceneId = 'slice';
+      scenes.setScene(verticalSliceScene);
+      pauseBtn.hidden = false;
+      setPaused(true);
+    } else if (stageParam === 'settings') {
+      openTitleScreen();
+      appMenus.openSettings('title');
+    } else {
+      openTitleScreen();
+    }
 
     const loop = new GameLoop({
       onFixedUpdate: (dtMs) => {
-        if (isFinePointer && pcHintRemainingMs > 0 && !userPaused) {
+        if (isFinePointer && pcHintRemainingMs > 0 && !userPaused && currentSceneId === 'slice') {
           pcHintRemainingMs = Math.max(0, pcHintRemainingMs - dtMs);
           if (pcHintRemainingMs <= 0 && !userPaused) {
             pcHintEl.hidden = true;
@@ -209,6 +345,12 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
         camera.updateEffects(dtMs);
         soundEngine.update(dtMs);
         if (currentSceneId === 'slice') {
+          pauseBtn.hidden =
+            verticalSliceScene.stage === 'CARD_OPENING' ||
+            verticalSliceScene.stage === 'CARD_END' ||
+            verticalSliceScene.stage === 'CHOICE' ||
+            verticalSliceScene.stage === 'OUTCOME_KILL' ||
+            verticalSliceScene.stage === 'OUTCOME_SPARE';
           verticalSliceScene.telemetry.setInputMode(
             input.touch.isVisible ? 'Toque' : 'Teclado e mouse',
           );
@@ -226,21 +368,23 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
         ctx.save();
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         scenes.render(ctx, camera);
-        if (currentSceneId === 'slice') {
+        if (currentSceneId === 'slice' || currentSceneId === 'title') {
           filmOverlay.render(ctx, camera.viewWidth, camera.viewHeight + Math.max(0, camera.bottomPad));
         }
         ctx.restore();
 
-        debugPanel.update({
+        debugPanel?.update({
           fps,
           renState:
             currentSceneId === 'gallery'
               ? 'GALERIA'
-              : currentSceneId === 'slice'
-                ? verticalSliceScene.debugStatusLabel
-                : labScene.world.ren.fsm.state === 'ATTACK_LIGHT'
-                  ? `ATTACK_LIGHT (${labScene.world.ren.fsm.lightComboStep})`
-                  : labScene.world.ren.fsm.state,
+              : currentSceneId === 'title'
+                ? 'MENU INICIAL'
+                : currentSceneId === 'slice'
+                  ? verticalSliceScene.debugStatusLabel
+                  : labScene.world.ren.fsm.state === 'ATTACK_LIGHT'
+                    ? `ATTACK_LIGHT (${labScene.world.ren.fsm.lightComboStep})`
+                    : labScene.world.ren.fsm.state,
           renPosture:
             currentSceneId === 'slice'
               ? verticalSliceScene.ren.fsm.posture.current
@@ -249,7 +393,7 @@ if (appEl && rotEl && stageEl && canvas && uiRoot) {
             currentSceneId === 'slice'
               ? verticalSliceScene.enemyPostureForDebug
               : labScene.world.guard.posture.current,
-          parryWindowMs: activeParryWindowMs,
+          parryWindowMs: COMBAT_CONFIG.parryPresets[settings.parryPreset],
           paused: visibilityPaused || userPaused,
         });
       },

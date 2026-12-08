@@ -1,3 +1,38 @@
+# M1 — Infraestrutura do app
+
+## Resumo
+- Avanço do M1: 20% (1 de 5 tarefas concluídas)
+- Última atualização: 2026-12-07 21:18
+- Link de teste: https://led-ds.github.io/ultimo-hitokiri/
+
+## Tarefas
+| # | Tarefa | Status | % concluído | Horas gastas (estimativa) |
+| --- | --- | --- | --- | --- |
+| 1 | Menus, pausa e Ajustes | Concluída | 100% | 0,55 h |
+| 2 | Salvamento e código de salvamento | Pendente | 0% | — |
+| 3 | PWA: manifesto, service worker, instalação e offline | Pendente | 0% | — |
+| 4 | Rotação automática e áreas seguras do iPhone | Pendente | 0% | — |
+| 5 | Contador de acessos anônimo | Pendente | 0% | — |
+
+## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 1: Menus, pausa e Ajustes
+- O que foi feito:
+  - Criada a cena de tela inicial `src/scenes/titleScene.ts` (ponte na chuva com Ren pintado ao fundo) e os overlays em `src/ui/appMenus.ts` no estilo do jogo (papel `#E8E4D9`, tinta `#171717`, vermelho `#A52B2B` só no botão principal, botões grandes para o polegar):
+    - **Tela inicial:** título *O Último Hitokiri* em pincelada, **Jogar** (ou **Continuar** quando há progresso), **Ajustes** e **Sobre**.
+    - **Pausa:** botão discreto `II` no canto durante a luta (e `Esc`/`P` no computador) com **Continuar**, **Reiniciar**, **Ajustes** e **Menu inicial**, pausando jogo e som de verdade.
+    - **Ajustes** (`src/app/settingsStore.ts`): volumes separados de música e efeitos (`musicBusGain` e `sfxBusGain` em `src/audio/soundEngine.ts`), efeitos de filme (Normal/Reduzido), janela de aparo (Acessível 300 ms / Padrão 220 ms / Veterano 150 ms), controles na tela (Automático/Sempre/Nunca), girar para paisagem em pé (Ligado/Desligado) e botão **Verificar atualização** (conectado ao Service Worker na Tarefa 3).
+    - **Sobre:** versão (hash do commit), créditos (*Desenvolvido por Alex Soares*), aviso histórico/ficcional e aviso de contador de acessos anônimo.
+  - Painel `DEP` agora só aparece com `?debug=1` na URL.
+  - Adicionados testes unitários em `tests/appSettings.test.ts`.
+- Testes: `npm test` (65/65 passando em 17 suítes), `npm run typecheck` e `npm run build` sem erros.
+- Arquivos principais alterados:
+  - `src/app/settingsStore.ts`, `src/audio/soundEngine.ts`, `src/input/touchControls.ts`, `src/scenes/titleScene.ts`, `src/ui/appMenus.ts`, `src/main.ts`, `src/style.css`, `tests/appSettings.test.ts`
+
+## Pendências para o Alex (M1)
+- Em andamento — serão consolidadas ao final da Tarefa 5.
+
+---
+
 # M0.2 — Visual de Ren e controles de PC
 
 ## Resumo

@@ -33,6 +33,8 @@ export class TouchControls {
   private readonly dodgePointers = new Set<number>();
 
   private enabled = false;
+  private mode: 'auto' | 'always' | 'never' = 'auto';
+  private detectedTouchDevice = false;
   private gameplayActive = true;
   private visible = false;
 
@@ -79,11 +81,11 @@ export class TouchControls {
     this.bindButtonEvents(this.dodgeBtn, this.dodgePointers);
 
     // Mostra automaticamente em dispositivos de toque (pointer: coarse ou ontouchstart)
-    const isTouchDevice =
+    this.detectedTouchDevice =
       (typeof window.matchMedia === 'function' &&
         window.matchMedia('(pointer: coarse)').matches) ||
       'ontouchstart' in window;
-    this.setVisible(isTouchDevice);
+    this.setMode('auto');
 
     // Se o usuário tocar na tela em dispositivo híbrido, ativa os controles automaticamente
     window.addEventListener('pointerdown', this.onGlobalPointerDown, { passive: true });
@@ -99,6 +101,18 @@ export class TouchControls {
 
   setVisible(enabled: boolean): void {
     this.enabled = enabled;
+    this.syncVisibility();
+  }
+
+  setMode(mode: 'auto' | 'always' | 'never'): void {
+    this.mode = mode;
+    if (mode === 'always') {
+      this.enabled = true;
+    } else if (mode === 'never') {
+      this.enabled = false;
+    } else {
+      this.enabled = this.detectedTouchDevice;
+    }
     this.syncVisibility();
   }
 
@@ -156,8 +170,11 @@ export class TouchControls {
   }
 
   private readonly onGlobalPointerDown = (e: PointerEvent): void => {
-    if (e.pointerType === 'touch' && !this.enabled) {
-      this.setVisible(true);
+    if (e.pointerType === 'touch') {
+      this.detectedTouchDevice = true;
+      if (this.mode === 'auto' && !this.enabled) {
+        this.setVisible(true);
+      }
     }
   };
 

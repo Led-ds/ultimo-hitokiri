@@ -45,6 +45,8 @@ export function createSilentWavBytes(): Uint8Array {
 export class SoundEngine implements VerticalSliceAudioHooks {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private musicBusGain: GainNode | null = null;
+  private sfxBusGain: GainNode | null = null;
   private rainGain: GainNode | null = null;
   private windGain: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
@@ -54,6 +56,8 @@ export class SoundEngine implements VerticalSliceAudioHooks {
   private unlocked = false;
   private muted = false;
   private pagePaused = false;
+  private musicVolume = 0.8;
+  private sfxVolume = 0.9;
   private ambience: AmbienceMode = 'quiet';
 
   // Sequenciador leve de tambores graves (taiko) para a Fase 2+ de Sasaki
@@ -83,6 +87,28 @@ export class SoundEngine implements VerticalSliceAudioHooks {
         void this.silentAudioEl.play().catch(() => {});
       }
     }
+  }
+
+  setMusicVolume(volume: number): void {
+    this.musicVolume = Math.max(0, Math.min(1, volume));
+    if (this.ctx && this.musicBusGain) {
+      this.musicBusGain.gain.setTargetAtTime(this.musicVolume, this.ctx.currentTime, 0.04);
+    }
+  }
+
+  setSfxVolume(volume: number): void {
+    this.sfxVolume = Math.max(0, Math.min(1, volume));
+    if (this.ctx && this.sfxBusGain) {
+      this.sfxBusGain.gain.setTargetAtTime(this.sfxVolume, this.ctx.currentTime, 0.04);
+    }
+  }
+
+  get currentMusicVolume(): number {
+    return this.musicVolume;
+  }
+
+  get currentSfxVolume(): number {
+    return this.sfxVolume;
   }
 
   toggleMuted(): boolean {
@@ -184,7 +210,8 @@ export class SoundEngine implements VerticalSliceAudioHooks {
 
   onFootstep(): void {
     const ac = this.getActiveContext();
-    if (!ac || !this.masterGain || !this.noiseBuffer) return;
+    const bus = this.sfxBusGain ?? this.masterGain;
+    if (!ac || !bus || !this.noiseBuffer) return;
     const now = ac.currentTime;
 
     const src = ac.createBufferSource();
@@ -201,14 +228,15 @@ export class SoundEngine implements VerticalSliceAudioHooks {
 
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(this.masterGain);
+    gain.connect(bus);
     src.start(now);
     src.stop(now + 0.06);
   }
 
   onLightHit(): void {
     const ac = this.getActiveContext();
-    if (!ac || !this.masterGain || !this.noiseBuffer) return;
+    const bus = this.sfxBusGain ?? this.masterGain;
+    if (!ac || !bus || !this.noiseBuffer) return;
     const now = ac.currentTime;
 
     // Corte rápido e seco
@@ -226,14 +254,15 @@ export class SoundEngine implements VerticalSliceAudioHooks {
 
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(this.masterGain);
+    gain.connect(bus);
     src.start(now);
     src.stop(now + 0.11);
   }
 
   onHeavyHit(): void {
     const ac = this.getActiveContext();
-    if (!ac || !this.masterGain || !this.noiseBuffer) return;
+    const bus = this.sfxBusGain ?? this.masterGain;
+    if (!ac || !bus || !this.noiseBuffer) return;
     const now = ac.currentTime;
 
     // Corpo grave de impacto pesado
@@ -245,7 +274,7 @@ export class SoundEngine implements VerticalSliceAudioHooks {
     oscGain.gain.setValueAtTime(0.38, now);
     oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
     osc.connect(oscGain);
-    oscGain.connect(this.masterGain);
+    oscGain.connect(bus);
     osc.start(now);
     osc.stop(now + 0.22);
 
@@ -260,14 +289,15 @@ export class SoundEngine implements VerticalSliceAudioHooks {
     nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
     src.connect(filter);
     filter.connect(nGain);
-    nGain.connect(this.masterGain);
+    nGain.connect(bus);
     src.start(now);
     src.stop(now + 0.16);
   }
 
   onGuardedHit(): void {
     const ac = this.getActiveContext();
-    if (!ac || !this.masterGain || !this.noiseBuffer) return;
+    const bus = this.sfxBusGain ?? this.masterGain;
+    if (!ac || !bus || !this.noiseBuffer) return;
     const now = ac.currentTime;
 
     // Choque abafado de aço contra aço em guarda
@@ -287,14 +317,15 @@ export class SoundEngine implements VerticalSliceAudioHooks {
 
     osc.connect(filter);
     filter.connect(gain);
-    gain.connect(this.masterGain);
+    gain.connect(bus);
     osc.start(now);
     osc.stop(now + 0.1);
   }
 
   onPerfectParry(): void {
     const ac = this.getActiveContext();
-    if (!ac || !this.masterGain) return;
+    const bus = this.sfxBusGain ?? this.masterGain;
+    if (!ac || !bus) return;
     const now = ac.currentTime;
 
     // Som metálico seco inconfundível (par inarmônico agudo + decaimento limpo)
@@ -311,7 +342,7 @@ export class SoundEngine implements VerticalSliceAudioHooks {
       gain.gain.exponentialRampToValueAtTime(0.001, now + (i === 2 ? 0.11 : 0.22));
 
       osc.connect(gain);
-      gain.connect(this.masterGain);
+      gain.connect(bus);
       osc.start(now);
       osc.stop(now + 0.24);
     }
@@ -319,7 +350,8 @@ export class SoundEngine implements VerticalSliceAudioHooks {
 
   onDuelSignal(): void {
     const ac = this.getActiveContext();
-    if (!ac || !this.masterGain) return;
+    const bus = this.sfxBusGain ?? this.masterGain;
+    if (!ac || !bus) return;
     const now = ac.currentTime;
 
     // Estalo seco e cortante para o lampejo vermelho do duelo de reflexo
@@ -331,14 +363,15 @@ export class SoundEngine implements VerticalSliceAudioHooks {
     gain.gain.setValueAtTime(0.36, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
     osc.connect(gain);
-    gain.connect(this.masterGain);
+    gain.connect(bus);
     osc.start(now);
     osc.stop(now + 0.1);
   }
 
   onFinisherSlash(): void {
     const ac = this.getActiveContext();
-    if (!ac || !this.masterGain || !this.noiseBuffer) return;
+    const bus = this.sfxBusGain ?? this.masterGain;
+    if (!ac || !bus || !this.noiseBuffer) return;
     const now = ac.currentTime;
 
     // Impacto dramático de golpe final
@@ -350,7 +383,7 @@ export class SoundEngine implements VerticalSliceAudioHooks {
     oGain.gain.setValueAtTime(0.48, now);
     oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
     osc.connect(oGain);
-    oGain.connect(this.masterGain);
+    oGain.connect(bus);
     osc.start(now);
     osc.stop(now + 0.4);
 
@@ -365,14 +398,15 @@ export class SoundEngine implements VerticalSliceAudioHooks {
     nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
     src.connect(filter);
     filter.connect(nGain);
-    nGain.connect(this.masterGain);
+    nGain.connect(bus);
     src.start(now);
     src.stop(now + 0.32);
   }
 
   private playTaikoDrum(accent: boolean): void {
     const ac = this.getActiveContext();
-    if (!ac || !this.masterGain) return;
+    const bus = this.musicBusGain ?? this.masterGain;
+    if (!ac || !bus) return;
     const now = ac.currentTime;
 
     const osc = ac.createOscillator();
@@ -385,7 +419,7 @@ export class SoundEngine implements VerticalSliceAudioHooks {
     gain.gain.exponentialRampToValueAtTime(0.001, now + (accent ? 0.32 : 0.22));
 
     osc.connect(gain);
-    gain.connect(this.masterGain);
+    gain.connect(bus);
     osc.start(now);
     osc.stop(now + 0.34);
   }
@@ -413,6 +447,16 @@ export class SoundEngine implements VerticalSliceAudioHooks {
       master.connect(ac.destination);
       this.masterGain = master;
 
+      const musicBus = ac.createGain();
+      musicBus.gain.value = this.musicVolume;
+      musicBus.connect(master);
+      this.musicBusGain = musicBus;
+
+      const sfxBus = ac.createGain();
+      sfxBus.gain.value = this.sfxVolume;
+      sfxBus.connect(master);
+      this.sfxBusGain = sfxBus;
+
       // Buffer de ruído reutilizável (2 segundos) para chuva, vento, passos e cortes
       const len = Math.floor(ac.sampleRate * 2);
       const buf = ac.createBuffer(1, len, ac.sampleRate);
@@ -436,7 +480,7 @@ export class SoundEngine implements VerticalSliceAudioHooks {
       rGain.gain.value = 0.0001;
       rainSrc.connect(rainFilter);
       rainFilter.connect(rGain);
-      rGain.connect(master);
+      rGain.connect(musicBus);
       rainSrc.start();
       this.rainGain = rGain;
 
@@ -452,7 +496,7 @@ export class SoundEngine implements VerticalSliceAudioHooks {
       wGain.gain.value = 0.0001;
       windSrc.connect(windFilter);
       windFilter.connect(wGain);
-      wGain.connect(master);
+      wGain.connect(musicBus);
       windSrc.start();
       this.windGain = wGain;
 

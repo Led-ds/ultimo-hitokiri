@@ -618,6 +618,294 @@ canvas {
   justify-content: center;
 }
 
+/* Botão discreto de Pausa durante a luta */
+.pause-trigger {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  z-index: 30;
+  min-width: 40px;
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1.5px solid var(--ink-dark);
+  border-radius: 6px;
+  background: rgba(232, 228, 217, 0.9);
+  color: var(--ink-dark);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.pause-trigger[hidden] {
+  display: none;
+}
+
+/* Quando DEP não está visível, SOM fica logo à esquerda do botão de pausa */
+.has-debug .pause-trigger {
+  right: calc(max(10px, env(safe-area-inset-right)) + 104px);
+}
+
+/* Camada dos menus do app (Tela inicial, Pausa, Ajustes e Sobre) */
+.app-menu-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 36;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(12px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.app-menu-layer[hidden] {
+  display: none;
+}
+
+.app-menu-title {
+  justify-content: flex-end;
+  padding-right: max(36px, env(safe-area-inset-right));
+  background: linear-gradient(
+    90deg,
+    rgba(23, 23, 23, 0.06) 0%,
+    rgba(232, 228, 217, 0.36) 50%,
+    rgba(232, 228, 217, 0.88) 82%
+  );
+}
+
+.app-menu-pause,
+.app-menu-settings,
+.app-menu-about {
+  background: rgba(23, 23, 23, 0.68);
+}
+
+.title-panel {
+  width: min(320px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 18px 20px;
+  background: rgba(232, 228, 217, 0.92);
+  border: 2px solid var(--ink-dark);
+  border-radius: 6px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+.title-eyebrow {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  color: var(--ink-mid);
+  text-align: center;
+}
+
+.title-brush {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--ink-dark);
+  text-align: center;
+  text-shadow: 1px 2px 0 rgba(23, 23, 23, 0.14);
+}
+
+.title-brush-rule {
+  height: 4px;
+  margin: 0 18px 4px;
+  background: linear-gradient(90deg, transparent, var(--danger) 20%, var(--ink-dark) 80%, transparent);
+  border-radius: 99px;
+}
+
+.menu-card {
+  max-height: 92%;
+  overflow-y: auto;
+  background: var(--paper);
+  color: var(--ink-dark);
+  border: 2px solid var(--ink-dark);
+  border-radius: 6px;
+  padding: 16px 20px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.menu-card-compact {
+  width: min(360px, 100%);
+}
+
+.menu-card-wide {
+  width: min(580px, 100%);
+}
+
+.menu-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1.5px solid rgba(23, 23, 23, 0.2);
+  padding-bottom: 8px;
+}
+
+.menu-heading {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--ink-dark);
+}
+
+.menu-btn-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.menu-btn {
+  min-height: 46px;
+  padding: 10px 16px;
+  border: 2px solid var(--ink-dark);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-dark);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.menu-btn:active {
+  transform: scale(0.97);
+}
+
+.menu-btn-primary {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--paper);
+}
+
+.menu-btn-small {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.settings-row-col {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.settings-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-dark);
+}
+
+.settings-range {
+  flex: 1 1 150px;
+  max-width: 240px;
+  accent-color: var(--danger);
+  touch-action: manipulation;
+}
+
+.settings-segment {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.segment-btn {
+  flex: 1 1 88px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--ink-dark);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink-dark);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.segment-btn.active {
+  background: var(--ink-dark);
+  color: var(--paper);
+}
+
+.settings-code-input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1.5px solid var(--ink-dark);
+  border-radius: 4px;
+  background: #f5f2ea;
+  color: var(--ink-dark);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.settings-btn-group {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.settings-status {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-mid);
+}
+
+.settings-status.is-error {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.about-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.about-body p {
+  margin: 0;
+}
+
+.about-privacy {
+  font-size: 12px;
+  color: var(--ink-mid);
+}
+
+
 
 
 
