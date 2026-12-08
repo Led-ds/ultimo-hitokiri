@@ -73,6 +73,22 @@
 - **Conta GoatCounter (`VITE_GOATCOUNTER_CODE`):** criar uma conta gratuita em https://www.goatcounter.com/, escolher o código do site (ex.: `ultimo-hitokiri`) e cadastrar `VITE_GOATCOUNTER_CODE` nas variáveis do repositório (**Settings → Secrets and variables → Actions → Variables**) para ativar o contador anônimo no próximo deploy. Até lá, ele permanece completamente desligado.
 - **Confirmação em iPhone físico instalado (Tela de Início):** validar no aparelho real a instalação via *Compartilhar → Adicionar à Tela de Início*, o modo tela cheia sem barra do Safari e a abertura offline no modo avião.
 
+## Entrega do M1
+- **Link publicado:** https://led-ds.github.io/ultimo-hitokiri/ *(depuração: `?debug=1` · galeria: `?stage=gallery` · questionário: `?stage=feedback`)*
+- **Workflow / artefato WebKit (`capturas-iphone-webkit`):** https://github.com/Led-ds/ultimo-hitokiri/actions/runs/47970665615
+- **O que funciona (validado por 74 testes unitários em 20 suítes + E2E Playwright WebKit em `iPhone 13` paisagem e em pé):**
+  - **Menus, pausa e Ajustes:** tela inicial com Ren pintado na ponte sob chuva (*O Último Hitokiri*, **Jogar**/**Continuar**, **Ajustes**, **Sobre**), pausa real de jogo e som (`II` na tela / `Esc` ou `P` no PC), ajustes persistidos (volumes separados de música/efeitos, efeitos de filme, janela de aparo, controles na tela, rotação automática e verificar atualização), painel `DEP` restrito a `?debug=1`.
+  - **Salvamento e código de salvamento:** objeto único versionado (`schemaVersion: 2`) salvo em `localStorage` + cópia em `IndexedDB` escolhendo sempre a mais recente, migração automática de v1/pré-M1 e código portátil `UH1-<base64url>.<checksum>` em Ajustes com validação de integridade.
+  - **PWA completo e offline:** manifesto válido (`O Último Hitokiri` / `Hitokiri`, `fullscreen` + `standalone`, `landscape`), 5 ícones PNG gerados por script a partir do Ren pintado (`192`, `512`, `maskable` e Apple `180`), Service Worker com precache completo (`215,82 KiB`) e `NetworkFirst` em navegação, aviso de nova versão e convite de instalação pós-jogo (Android/Chrome, iPhone/Safari e navegador interno do Instagram/WhatsApp com *Copiar link*). **Recarga offline validada no WebKit (`context.setOffline(true)`).**
+  - **Rotação automática e áreas seguras:** validados em WebKit paisagem (`844x390` / `805x368`) e em pé (`390x844` com `.rot.rotated`), com anti-zoom no botão `Guarda` (`visualViewport.scale === 1`).
+  - **Contador de acessos anônimo:** GoatCounter sem cookies pronto em `src/app/analytics.ts` com os 6 eventos anônimos e respeito a `Do Not Track`, aguardando apenas `VITE_GOATCOUNTER_CODE`.
+- **Capturas geradas no WebKit (salvas em `docs/capturas/`):**
+  - Paisagem (`844x390` / `805x368`): `menu-inicial.png`, `pausa.png`, `ajustes.png`, `duelo.png`, `escolha.png`, `tela-final.png`
+  - Em pé com rotação automática (`390x844`): `menu-inicial-em-pe.png`, `pausa-em-pe.png`, `ajustes-em-pe.png`
+- **O que falta:**
+  - Ativar `VITE_GOATCOUNTER_CODE` nas variáveis do repositório quando o Alex criar a conta do GoatCounter.
+  - Conferir a instalação e o modo offline em um iPhone físico (as validações até aqui foram feitas em Playwright WebKit no GitHub Actions, não em aparelho físico).
+
 ---
 
 # M0.2 — Visual de Ren e controles de PC
