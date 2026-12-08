@@ -31,11 +31,25 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
-      - name: Rodar testes e checagem de tipos
+      - name: Rodar testes unitários e checagem de tipos
         run: npm test && npm run typecheck
 
       - name: Gerar build de produção
         run: npm run build
+
+      - name: Instalar Playwright WebKit (motor Safari)
+        run: npx playwright install --with-deps webkit
+
+      - name: Rodar teste E2E WebKit (iPhone 13 landscape)
+        run: npx playwright test
+
+      - name: Publicar capturas do WebKit como artefato
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-iphone-webkit
+          path: docs/capturas/
+          if-no-files-found: ignore
 
       - name: Preparar GitHub Pages
         uses: actions/configure-pages@v5
