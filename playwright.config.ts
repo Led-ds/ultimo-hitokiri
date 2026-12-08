@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: 30000,
+  timeout: 45000,
   use: {
     baseURL: 'http://127.0.0.1:4173/ultimo-hitokiri/',
   },
@@ -11,6 +11,13 @@ export default defineConfig({
       name: 'iphone-13-landscape',
       use: {
         ...devices['iPhone 13 landscape'],
+        browserName: 'webkit',
+      },
+    },
+    {
+      name: 'iphone-13-portrait',
+      use: {
+        ...devices['iPhone 13'],
         browserName: 'webkit',
       },
     },

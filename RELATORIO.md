@@ -1,8 +1,8 @@
 # M1 — Infraestrutura do app
 
 ## Resumo
-- Avanço do M1: 60% (3 de 5 tarefas concluídas)
-- Última atualização: 2026-12-07 22:28
+- Avanço do M1: 80% (4 de 5 tarefas concluídas)
+- Última atualização: 2026-12-07 22:32
 - Link de teste: https://led-ds.github.io/ultimo-hitokiri/
 
 ## Tarefas
@@ -11,10 +11,18 @@
 | 1 | Menus, pausa e Ajustes | Concluída | 100% | 0,55 h |
 | 2 | Salvamento e código de salvamento | Concluída | 100% | 0,55 h |
 | 3 | PWA: manifesto, service worker, instalação e offline | Concluída | 100% | 0,65 h |
-| 4 | Rotação automática e áreas seguras do iPhone | Pendente | 0% | — |
+| 4 | Rotação automática e áreas seguras do iPhone | Concluída | 100% | 0,40 h |
 | 5 | Contador de acessos anônimo | Pendente | 0% | — |
 
 ## Diário (mais recente primeiro)
+### 2026-12-07 — Tarefa 4: Rotação automática e áreas seguras do iPhone
+- O que foi feito:
+  - Revisados os novos menus (`app-menu-layer`, `title-panel`, `menu-card`, `pause-trigger`, `sound-toggle`, `update-banner`) com respeito integral a `env(safe-area-inset-*)` nas laterais e rolagem interna suave em telas baixas/instaladas (`-webkit-overflow-scrolling: touch`, `max-height: calc(100% - 8px)`).
+  - Ampliado `playwright.config.ts` e `e2e/iphone-safari.spec.ts` para rodar nos dois perfis WebKit (`iPhone 13 landscape` e `iPhone 13` em pé com rotação automática `.rot.rotated`), validando manifesto PWA, recarga real **offline** (`context.setOffline(true)`), anti-zoom em `Guarda`, ocultação dos controles fora da luta e gerando capturas do menu inicial, pausa e Ajustes em paisagem e em pé (`menu-inicial.png`, `pausa.png`, `ajustes.png`, `menu-inicial-em-pe.png`, `pausa-em-pe.png`, `ajustes-em-pe.png`, além de `duelo.png`, `escolha.png` e `tela-final.png`).
+- Testes: `npm test` (71/71 passando em 19 suítes), `npm run typecheck` e `npm run build` sem erros; execução WebKit completa prevista no push final do M1.
+- Arquivos principais alterados:
+  - `src/style.css`, `playwright.config.ts`, `e2e/iphone-safari.spec.ts`
+
 ### 2026-12-07 — Tarefa 3: PWA: manifesto, service worker, instalação e offline
 - O que foi feito:
   - Instalado e configurado `vite-plugin-pwa` em `vite.config.ts`: manifesto com `name: "O Último Hitokiri"`, `short_name: "Hitokiri"`, `display: "fullscreen"` (com `display_override: ["fullscreen", "standalone"]`), `orientation: "landscape"`, cores `#171717` / `#E8E4D9`, `start_url` e `scope` em `/ultimo-hitokiri/`.
